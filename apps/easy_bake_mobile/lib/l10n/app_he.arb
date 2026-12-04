@@ -1195,5 +1195,17 @@
   "aiChefLoadingChatMessage": "טוען את הצ'אט...",
   "@aiChefLoadingChatMessage": {
     "description": "Message shown in the centered loading card while the AI Chef chat initializes."
+  },
+  "noInstructionsTitle": "אין הוראות הכנה עדיין",
+  "@noInstructionsTitle": {
+    "description": "Title shown on the recipe details instructions tab when the recipe has no instructions."
+  },
+  "noInstructionsSubtitle": "הוסף שלבי הכנה כדי שתוכל לעקוב בקלות בזמן הבישול.",
+  "@noInstructionsSubtitle": {
+    "description": "Subtitle encouraging the user to add instructions when a recipe has none."
+  },
+  "addInstructionsButtonLabel": "הוסף הוראות",
+  "@addInstructionsButtonLabel": {
+    "description": "Button label on the empty instructions card that opens the edit page focused on instructions."
   }
 }

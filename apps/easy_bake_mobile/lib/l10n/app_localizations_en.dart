@@ -1007,4 +1007,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiChefLoadingChatMessage => 'Loading chat...';
+
+  @override
+  String get noInstructionsTitle => 'No instructions yet';
+
+  @override
+  String get noInstructionsSubtitle =>
+      'Add step-by-step instructions so you can follow along while cooking.';
+
+  @override
+  String get addInstructionsButtonLabel => 'Add Instructions';
 }

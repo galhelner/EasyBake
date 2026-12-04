@@ -21,10 +21,12 @@ class RecipeCreatePage extends ConsumerStatefulWidget {
     super.key,
     this.initialRecipe,
     this.initialRecipeJson,
+    this.focusInstructions = false,
   });
 
   final RecipeModel? initialRecipe;
   final Map<String, dynamic>? initialRecipeJson;
+  final bool focusInstructions;
 
   @override
   ConsumerState<RecipeCreatePage> createState() => _RecipeCreatePageState();
@@ -39,6 +41,8 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
   static const _kLogoAssetPath = 'assets/app_logo.png';
 
   final _formKey = GlobalKey<FormState>();
+  final _instructionsSectionKey = GlobalKey();
+  final _firstInstructionFocusNode = FocusNode();
 
   final _titleController = TextEditingController();
   final _authorController = TextEditingController();
@@ -98,6 +102,23 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
     if (!_isInitialized) {
       _applyInitialRecipe();
       _isInitialized = true;
+      if (widget.focusInstructions) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) {
+            return;
+          }
+          final sectionContext = _instructionsSectionKey.currentContext;
+          if (sectionContext != null) {
+            Scrollable.ensureVisible(
+              sectionContext,
+              duration: const Duration(milliseconds: 350),
+              curve: Curves.easeOutCubic,
+              alignment: 0.1,
+            );
+          }
+          _firstInstructionFocusNode.requestFocus();
+        });
+      }
     }
   }
 
@@ -129,7 +150,7 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
     _replaceControllerValues(
       _instructionControllers,
       initialRecipe.instructions,
-      ensureAtLeastOne: false,
+      ensureAtLeastOne: widget.focusInstructions,
     );
     _applyInitialIngredientIcons(initialRecipe);
     _existingImageUrl = _hasCustomImageUrl(initialRecipe.imageUrl)
@@ -611,6 +632,7 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
     for (final controller in _instructionControllers) {
       controller.dispose();
     }
+    _firstInstructionFocusNode.dispose();
     super.dispose();
   }
 
@@ -845,6 +867,7 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
     final l10n = AppLocalizations.of(context)!;
     return RecipeCreateInputField(
       controller: _instructionControllers[index],
+      focusNode: index == 0 ? _firstInstructionFocusNode : null,
       hintText: l10n.recipeInstructionHint(index + 1),
       primaryColor: _kPrimaryBlue,
       hintColor: _kHintText,
@@ -1160,6 +1183,7 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
                       ),
                       const SizedBox(height: 28),
                       RecipeCreateDynamicSection(
+                        key: _instructionsSectionKey,
                         title: l10n.instructionsTabLabel,
                         itemCount: _instructionControllers.length,
                         minItemCount: 0,

@@ -1195,5 +1195,17 @@
   "aiChefLoadingChatMessage": "Loading chat...",
   "@aiChefLoadingChatMessage": {
     "description": "Message shown in the centered loading card while the AI Chef chat initializes."
+  },
+  "noInstructionsTitle": "No instructions yet",
+  "@noInstructionsTitle": {
+    "description": "Title shown on the recipe details instructions tab when the recipe has no instructions."
+  },
+  "noInstructionsSubtitle": "Add step-by-step instructions so you can follow along while cooking.",
+  "@noInstructionsSubtitle": {
+    "description": "Subtitle encouraging the user to add instructions when a recipe has none."
+  },
+  "addInstructionsButtonLabel": "Add Instructions",
+  "@addInstructionsButtonLabel": {
+    "description": "Button label on the empty instructions card that opens the edit page focused on instructions."
   }
 }

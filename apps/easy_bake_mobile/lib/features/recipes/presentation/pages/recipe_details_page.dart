@@ -109,10 +109,13 @@ class _RecipeDetailsPageState extends ConsumerState<RecipeDetailsPage> {
     }
   }
 
-  Future<void> _openEditRecipePage() async {
+  Future<void> _openEditRecipePage({bool focusInstructions = false}) async {
     final updatedRecipe = await Navigator.of(context).push<RecipeModel>(
       MaterialPageRoute(
-        builder: (_) => RecipeCreatePage(initialRecipe: _recipe),
+        builder: (_) => RecipeCreatePage(
+          initialRecipe: _recipe,
+          focusInstructions: focusInstructions,
+        ),
       ),
     );
 
@@ -356,7 +359,12 @@ class _RecipeDetailsPageState extends ConsumerState<RecipeDetailsPage> {
                         },
                       )
                     else
-                      RecipeDetailsInstructionList(items: instructions),
+                      RecipeDetailsInstructionList(
+                        items: instructions,
+                        onAddInstructions: widget.showSaveButton
+                            ? null
+                            : () => _openEditRecipePage(focusInstructions: true),
+                      ),
                   ],
                 ),
               ),

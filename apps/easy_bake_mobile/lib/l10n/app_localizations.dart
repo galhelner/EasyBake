@@ -1831,6 +1831,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Loading chat...'**
   String get aiChefLoadingChatMessage;
+
+  /// Title shown on the recipe details instructions tab when the recipe has no instructions.
+  ///
+  /// In en, this message translates to:
+  /// **'No instructions yet'**
+  String get noInstructionsTitle;
+
+  /// Subtitle encouraging the user to add instructions when a recipe has none.
+  ///
+  /// In en, this message translates to:
+  /// **'Add step-by-step instructions so you can follow along while cooking.'**
+  String get noInstructionsSubtitle;
+
+  /// Button label on the empty instructions card that opens the edit page focused on instructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Instructions'**
+  String get addInstructionsButtonLabel;
 }
 
 class _AppLocalizationsDelegate

@@ -11,6 +11,7 @@ class RecipeCreateInputField extends StatefulWidget {
   final int minLines;
   final int maxLines;
   final double? hintFontSize;
+  final FocusNode? focusNode;
 
   const RecipeCreateInputField({
     super.key,
@@ -24,6 +25,7 @@ class RecipeCreateInputField extends StatefulWidget {
     this.minLines = 1,
     this.maxLines = 1,
     this.hintFontSize,
+    this.focusNode,
   });
 
   @override
@@ -42,6 +44,7 @@ class _RecipeCreateInputFieldState extends State<RecipeCreateInputField> {
         ),
         child: TextFormField(
           controller: widget.controller,
+          focusNode: widget.focusNode,
           onChanged: widget.onChanged,
           keyboardType: isMultiline
               ? TextInputType.multiline

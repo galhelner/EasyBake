@@ -988,4 +988,14 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get aiChefLoadingChatMessage => 'טוען את הצ\'אט...';
+
+  @override
+  String get noInstructionsTitle => 'אין הוראות הכנה עדיין';
+
+  @override
+  String get noInstructionsSubtitle =>
+      'הוסף שלבי הכנה כדי שתוכל לעקוב בקלות בזמן הבישול.';
+
+  @override
+  String get addInstructionsButtonLabel => 'הוסף הוראות';
 }
