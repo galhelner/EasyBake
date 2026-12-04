@@ -74,7 +74,8 @@ EasyBake is an AI-powered culinary companion platform consisting of a Flutter mo
   - Run locally: `.\venv\Scripts\uvicorn.exe app.main:app --reload --port 8000`
 - **`apps/easy_bake_mobile`**:
   - **NEVER** run `flutter test`.
-  - For targeted Dart changes, run `dart analyze <modified_file_path>` from `apps/easy_bake_mobile`. Only run full `flutter analyze` for sweeping cross-app refactors.
+  - **NEVER** run `dart analyze` or `flutter analyze` unless the user explicitly asks for it.
+  - When regenerating localizations (`flutter gen-l10n` from `apps/easy_bake_mobile`), **always run with `BypassSandbox: true` on the first attempt** (the Windows sandbox stalls Flutter CLI commands on SDK/pub cache locks).
 
 ---
 

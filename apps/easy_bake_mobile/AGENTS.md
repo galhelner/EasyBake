@@ -54,7 +54,7 @@ All HTTP calls to `recipe-service` go through `dioProvider` in `lib/core/network
 The app fully supports English (`en`, LTR) and Hebrew (`he`, RTL).
 1. **No Hardcoded UI Strings**:
    - Every user-facing string MUST be defined in both `lib/l10n/app_en.arb` and `lib/l10n/app_he.arb`.
-   - After editing `.arb` files, regenerate localization classes by running `flutter gen-l10n` from `apps/easy_bake_mobile`.
+   - After editing `.arb` files, regenerate localization classes by running `flutter gen-l10n` from `apps/easy_bake_mobile` with **`BypassSandbox: true` on the first attempt** (the Windows sandbox stalls Flutter CLI commands on SDK/pub cache locks).
    - Access strings in `build` via `final l10n = AppLocalizations.of(context)!;`.
 2. **Strict Directional Layout APIs**:
    - Always use `EdgeInsetsDirectional`, `AlignmentDirectional`, `Positioned.directional`, and `BorderDirectional` instead of `left`/`right` properties so Hebrew (RTL) layouts mirror cleanly.
@@ -75,5 +75,4 @@ The app fully supports English (`en`, LTR) and Hebrew (`he`, RTL).
 ## 5. Verification & Fast Feedback Rules
 
 - **NEVER run `flutter test`**.
-- **Targeted Analysis Only**: To verify edits quickly, run `dart analyze <path/to/modified_file.dart>` from `apps/easy_bake_mobile`.
-- **Full Project Analysis**: Only run `flutter analyze` when making large, cross-cutting architectural changes across many files.
+- **NEVER run `dart analyze` or `flutter analyze`** unless the user explicitly asks for it.
