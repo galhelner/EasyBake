@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:easy_bake_mobile/core/widgets/formatted_message_text.dart';
 import 'package:easy_bake_mobile/l10n/app_localizations.dart';
 
 import '../../domain/models/models.dart';
@@ -114,10 +115,14 @@ class MessageTile extends ConsumerWidget {
     super.key,
     required this.message,
     required this.isCurrentUser,
+    this.isFirstInGroup = true,
+    this.isLastInGroup = true,
   });
 
   final ChatMessage message;
   final bool isCurrentUser;
+  final bool isFirstInGroup;
+  final bool isLastInGroup;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -148,7 +153,7 @@ class MessageTile extends ConsumerWidget {
     const currentUserBubbleTopOffset = 24.0;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: EdgeInsets.only(bottom: isLastInGroup ? 12 : 6),
       child: Column(
         crossAxisAlignment: isCurrentUser
             ? CrossAxisAlignment.end
@@ -163,29 +168,33 @@ class MessageTile extends ConsumerWidget {
               if (!isCurrentUser)
                 SizedBox(
                   width: avatarSlotWidth,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ChatAvatar(
-                        color: avatarBackgroundColor,
-                        icon: avatarIcon,
-                        imageAsset: avatarImageAsset,
-                        borderColor: isAiAssistant
-                            ? _aiChefAvatarBorderColor
-                            : null,
-                        size: 38,
-                      ),
-                    ],
-                  ),
+                  child: isFirstInGroup
+                      ? Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ChatAvatar(
+                              color: avatarBackgroundColor,
+                              icon: avatarIcon,
+                              imageAsset: avatarImageAsset,
+                              borderColor: isAiAssistant
+                                  ? _aiChefAvatarBorderColor
+                                  : null,
+                              size: 38,
+                            ),
+                          ],
+                        )
+                      : null,
                 ),
               if (!isCurrentUser) const SizedBox(width: avatarGap),
               Padding(
                 padding: EdgeInsets.only(
-                  top: isCurrentUser
-                      ? currentUserBubbleTopOffset
-                      : (isAiAssistant
-                            ? aiAssistantBubbleTopOffset
-                            : incomingBubbleTopOffset),
+                  top: !isFirstInGroup
+                      ? 0.0
+                      : (isCurrentUser
+                            ? currentUserBubbleTopOffset
+                            : (isAiAssistant
+                                  ? aiAssistantBubbleTopOffset
+                                  : incomingBubbleTopOffset)),
                 ),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
@@ -193,13 +202,15 @@ class MessageTile extends ConsumerWidget {
                   ),
                   child: _BubbleShell(
                     isCurrentUser: isCurrentUser,
+                    isFirstInGroup: isFirstInGroup,
+                    isLastInGroup: isLastInGroup,
                     color: isCurrentUser
                         ? const Color(0xFFDCEDFE)
                         : const Color(0xFFE8E8E8),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (!isCurrentUser) ...[
+                        if (!isCurrentUser && isFirstInGroup) ...[
                           Text(
                             senderName,
                             maxLines: 2,
@@ -245,6 +256,14 @@ class MessageTile extends ConsumerWidget {
                           const Padding(
                             padding: EdgeInsets.only(top: 2, bottom: 2),
                             child: AiChefChatTypingDots(),
+                          )
+                        else if (isAiAssistant)
+                          FormattedMessageText(
+                            message.content,
+                            fontSize: 15,
+                            height: 1.4,
+                            color: const Color(0xFF111B26),
+                            highlightAiMention: true,
                           )
                         else
                           Text.rich(
@@ -305,22 +324,24 @@ class MessageTile extends ConsumerWidget {
               if (isCurrentUser)
                 SizedBox(
                   width: avatarSlotWidth,
-                  child: Align(
-                    alignment: Alignment.bottomCenter,
-                    child: ChatAvatar(
-                      color: avatarBackgroundColor,
-                      icon: avatarIcon,
-                      imageAsset: avatarImageAsset,
-                      borderColor: isAiAssistant
-                          ? _aiChefAvatarBorderColor
-                          : null,
-                      size: 36,
-                    ),
-                  ),
+                  child: isFirstInGroup
+                      ? Align(
+                          alignment: Alignment.bottomCenter,
+                          child: ChatAvatar(
+                            color: avatarBackgroundColor,
+                            icon: avatarIcon,
+                            imageAsset: avatarImageAsset,
+                            borderColor: isAiAssistant
+                                ? _aiChefAvatarBorderColor
+                                : null,
+                            size: 36,
+                          ),
+                        )
+                      : null,
                 ),
             ],
           ),
-          const SizedBox(height: 2),
+          if (isLastInGroup) const SizedBox(height: 2),
         ],
       ),
     );
@@ -492,16 +513,23 @@ class _RecipePreviewCard extends ConsumerWidget {
 class _BubbleShell extends StatelessWidget {
   const _BubbleShell({
     required this.isCurrentUser,
+    required this.isFirstInGroup,
+    required this.isLastInGroup,
     required this.color,
     required this.child,
   });
 
   final bool isCurrentUser;
+  final bool isFirstInGroup;
+  final bool isLastInGroup;
   final Color color;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
+    final topSenderRadius = isFirstInGroup ? 4.0 : 6.0;
+    final bottomSenderRadius = isLastInGroup ? 18.0 : 6.0;
+
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -510,10 +538,18 @@ class _BubbleShell extends StatelessWidget {
           decoration: BoxDecoration(
             color: color,
             borderRadius: BorderRadiusDirectional.only(
-              topStart: Radius.circular(isCurrentUser ? 18 : 4),
-              topEnd: Radius.circular(isCurrentUser ? 4 : 18),
-              bottomStart: const Radius.circular(18),
-              bottomEnd: const Radius.circular(18),
+              topStart: Radius.circular(
+                isCurrentUser ? 18.0 : topSenderRadius,
+              ),
+              topEnd: Radius.circular(
+                isCurrentUser ? topSenderRadius : 18.0,
+              ),
+              bottomStart: Radius.circular(
+                isCurrentUser ? 18.0 : bottomSenderRadius,
+              ),
+              bottomEnd: Radius.circular(
+                isCurrentUser ? bottomSenderRadius : 18.0,
+              ),
             ),
             boxShadow: [
               BoxShadow(

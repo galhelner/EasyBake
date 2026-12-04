@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'ai_chef_message_text.dart';
 import 'recipe_search_result_card.dart';
 
 /// Displays a list of recipe search results
@@ -24,14 +25,7 @@ class AiChefSearchResults extends StatelessWidget {
         if (message.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              message,
-              style: const TextStyle(
-                fontSize: 14,
-                color: Colors.black,
-                height: 1.35,
-              ),
-            ),
+            child: AiChefMessageText(message),
           ),
         if (recipes.isNotEmpty)
           Container(

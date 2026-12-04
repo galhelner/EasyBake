@@ -1,6 +1,7 @@
+import 'package:easy_bake_mobile/core/widgets/formatted_message_text.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Renders a plain text message in the AI Chef chat window.
+/// Renders a formatted message in the AI Chef chat window.
 class AiChefMessageText extends StatelessWidget {
   const AiChefMessageText(
     this.text, {
@@ -13,13 +14,11 @@ class AiChefMessageText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
+    return FormattedMessageText(
       text,
-      style: TextStyle(
-        fontSize: 14.0,
-        color: color,
-        height: 1.4,
-      ),
+      color: color,
+      fontSize: 14.0,
+      height: 1.45,
     );
   }
 }

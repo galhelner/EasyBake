@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:easy_bake_mobile/l10n/app_localizations.dart';
 
+import '../../domain/models/models.dart';
 import '../providers/chat_provider.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../home/presentation/pages/home_tabs_page.dart';
@@ -318,6 +319,16 @@ class _CommunityChatState extends ConsumerState<CommunityChat> {
                       }
 
                       final message = messages[index];
+                      final prevMessage = index > 0 ? messages[index - 1] : null;
+                      final nextMessage = index < messages.length - 1
+                          ? messages[index + 1]
+                          : null;
+                      final isFirstInGroup =
+                          prevMessage == null ||
+                          !_isSameSender(prevMessage, message);
+                      final isLastInGroup =
+                          nextMessage == null ||
+                          !_isSameSender(message, nextMessage);
                       final isCurrentUser =
                           (currentUserId.isNotEmpty &&
                               message.userId == currentUserId) ||
@@ -329,6 +340,8 @@ class _CommunityChatState extends ConsumerState<CommunityChat> {
                         key: ValueKey(message.id),
                         message: message,
                         isCurrentUser: isCurrentUser,
+                        isFirstInGroup: isFirstInGroup,
+                        isLastInGroup: isLastInGroup,
                       );
                     },
                   ),
@@ -347,4 +360,32 @@ class _CommunityChatState extends ConsumerState<CommunityChat> {
       ),
     );
   }
+}
+
+bool _isAiAssistantMessage(ChatMessage message) {
+  return message.type == ChatMessageType.aiAssistant ||
+      message.type == ChatMessageType.recipePreview ||
+      message.userId == 'ai-chef';
+}
+
+bool _isSameSender(ChatMessage a, ChatMessage b) {
+  final aIsAi = _isAiAssistantMessage(a);
+  final bIsAi = _isAiAssistantMessage(b);
+  if (aIsAi || bIsAi) {
+    return aIsAi && bIsAi;
+  }
+
+  final aUserId = a.userId.trim();
+  final bUserId = b.userId.trim();
+  if (aUserId.isNotEmpty && bUserId.isNotEmpty) {
+    return aUserId == bUserId;
+  }
+
+  final aEmail = a.userEmail.trim().toLowerCase();
+  final bEmail = b.userEmail.trim().toLowerCase();
+  if (aEmail.isNotEmpty && bEmail.isNotEmpty) {
+    return aEmail == bEmail;
+  }
+
+  return false;
 }
