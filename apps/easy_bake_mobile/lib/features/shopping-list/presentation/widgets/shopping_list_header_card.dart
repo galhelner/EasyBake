@@ -6,16 +6,12 @@ import 'shopping_list_add_button.dart';
 class ShoppingListHeaderCard extends StatelessWidget {
   const ShoppingListHeaderCard({
     super.key,
-    required this.title,
     required this.showEditButton,
     required this.isEditMode,
     required this.onToggleEditMode,
     required this.onAddItem,
-    this.itemCount,
   });
 
-  final String title;
-  final int? itemCount;
   final bool showEditButton;
   final bool isEditMode;
   final VoidCallback onToggleEditMode;
@@ -23,86 +19,19 @@ class ShoppingListHeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(4, 8, 4, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      padding: const EdgeInsetsDirectional.fromSTEB(4, 4, 4, 0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 54,
-                height: 54,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0xFFDDE7F0)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF17324B).withValues(alpha: 0.06),
-                      blurRadius: 14,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
-                alignment: Alignment.center,
-                child: const Icon(
-                  Icons.shopping_bag_rounded,
-                  color: Color(0xFF2F5D7E),
-                  size: 28,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    color: Color(0xFF17324B),
-                    fontSize: 28,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.4,
-                    height: 1.08,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              if (itemCount != null && itemCount! > 0)
-                Container(
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: 12,
-                    vertical: 7,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.8),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFDDE7F0)),
-                  ),
-                  child: Text(
-                    l10n.recipeItemsCount(itemCount!),
-                    style: const TextStyle(
-                      color: Color(0xFF2E4E69),
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              const Spacer(),
-              if (showEditButton) ...[
-                _EditModeButton(
-                  isEditMode: isEditMode,
-                  onTap: onToggleEditMode,
-                ),
-                const SizedBox(width: 10),
-              ],
-              ShoppingListAddButton(onPressed: onAddItem),
-            ],
-          ),
+          if (showEditButton) ...[
+            _EditModeButton(
+              isEditMode: isEditMode,
+              onTap: onToggleEditMode,
+            ),
+            const SizedBox(width: 10),
+          ],
+          ShoppingListAddButton(onPressed: onAddItem),
         ],
       ),
     );

@@ -263,8 +263,6 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
                     ),
                     sliver: SliverToBoxAdapter(
                       child: ShoppingListHeaderCard(
-                        title: l10n.shoppingListPageTitle,
-                        itemCount: loadedItems?.length,
                         showEditButton: hasItems,
                         isEditMode: _isEditMode,
                         onToggleEditMode: () {
@@ -356,6 +354,24 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
                           ),
                         ),
                         const SliverToBoxAdapter(child: SizedBox(height: 14)),
+                        SliverPadding(
+                          padding: const EdgeInsetsDirectional.fromSTEB(
+                            20,
+                            0,
+                            20,
+                            8,
+                          ),
+                          sliver: SliverToBoxAdapter(
+                            child: Text(
+                              l10n.recipeItemsCount(items.length),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF5D7489),
+                              ),
+                            ),
+                          ),
+                        ),
                         SliverPadding(
                           padding: const EdgeInsetsDirectional.fromSTEB(
                             16,
