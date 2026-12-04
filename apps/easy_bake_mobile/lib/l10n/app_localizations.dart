@@ -722,10 +722,10 @@ abstract class AppLocalizations {
   /// **'Share a recipe'**
   String get shareRecipeTitle;
 
-  /// No description provided for @shareRecipeSubtitle.
+  /// Menu item subtitle for sharing a recipe as an image.
   ///
   /// In en, this message translates to:
-  /// **'Choose one of your recipes to send to the community.'**
+  /// **'Export as a shareable image'**
   String get shareRecipeSubtitle;
 
   /// No description provided for @closeTooltip.
@@ -1879,6 +1879,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'v{version}'**
   String appVersionLabel(String version);
+
+  /// Menu item label for sharing a recipe as an image.
+  ///
+  /// In en, this message translates to:
+  /// **'Share Recipe'**
+  String get shareActionLabel;
+
+  /// Error message shown if exporting or sharing the recipe image fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not export recipe image. Please try again.'**
+  String get shareRecipeErrorMessage;
+
+  /// Default share text sent alongside the recipe image.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} - created in EasyBake'**
+  String shareRecipeDefaultText(String title);
+
+  /// Label for the health score badge on the shareable recipe image card.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Score'**
+  String get shareCardHealthScoreLabel;
 }
 
 class _AppLocalizationsDelegate

@@ -360,8 +360,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shareRecipeTitle => 'Share a recipe';
 
   @override
-  String get shareRecipeSubtitle =>
-      'Choose one of your recipes to send to the community.';
+  String get shareRecipeSubtitle => 'Export as a shareable image';
 
   @override
   String get closeTooltip => 'Close';
@@ -1035,4 +1034,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String appVersionLabel(String version) {
     return 'v$version';
   }
+
+  @override
+  String get shareActionLabel => 'Share Recipe';
+
+  @override
+  String get shareRecipeErrorMessage =>
+      'Could not export recipe image. Please try again.';
+
+  @override
+  String shareRecipeDefaultText(String title) {
+    return '$title - created in EasyBake';
+  }
+
+  @override
+  String get shareCardHealthScoreLabel => 'Health Score';
 }

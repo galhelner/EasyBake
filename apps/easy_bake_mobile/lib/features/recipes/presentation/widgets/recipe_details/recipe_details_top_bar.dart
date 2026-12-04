@@ -12,6 +12,7 @@ class RecipeDetailsTopBar extends StatelessWidget {
     required this.isMenuDisabled,
     this.showSaveButton = false,
     this.onSave,
+    this.onShare,
   });
 
   final VoidCallback onBack;
@@ -19,6 +20,7 @@ class RecipeDetailsTopBar extends StatelessWidget {
   final bool isMenuDisabled;
   final bool showSaveButton;
   final VoidCallback? onSave;
+  final VoidCallback? onShare;
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +52,42 @@ class RecipeDetailsTopBar extends StatelessWidget {
           ),
         ),
         const Spacer(),
-        if (showSaveButton)
+        if (showSaveButton) ...[
+          if (onShare != null) ...[
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: onShare,
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFFFFFFFF), Color(0xFFF3F7FC)],
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFD5DFEC)),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x1A304466),
+                        blurRadius: 12,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.ios_share_rounded,
+                    size: 20,
+                    color: kRecipeDetailsPrimaryBlue,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
           Material(
             color: Colors.transparent,
             child: InkWell(
@@ -86,8 +123,8 @@ class RecipeDetailsTopBar extends StatelessWidget {
                 ),
               ),
             ),
-          )
-        else
+          ),
+        ] else
           PopupMenuButton<String>(
             enabled: !isMenuDisabled,
             onSelected: isMenuDisabled ? null : onMenuSelected,
@@ -131,6 +168,20 @@ class RecipeDetailsTopBar extends StatelessWidget {
               ),
             ),
             itemBuilder: (context) => [
+              PopupMenuItem<String>(
+                height: 68,
+                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                value: 'share',
+                child: _RecipeMenuItem(
+                  icon: Icons.ios_share_rounded,
+                  label: l10n.shareActionLabel,
+                  subtitle: l10n.shareRecipeSubtitle,
+                  iconColor: kRecipeDetailsPrimaryBlue,
+                  textColor: Color(0xFF1B2A41),
+                  backgroundColor: Color(0xFFF5F9FF),
+                  borderColor: Color(0xFFDAE6F5),
+                ),
+              ),
               PopupMenuItem<String>(
                 height: 68,
                 padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),

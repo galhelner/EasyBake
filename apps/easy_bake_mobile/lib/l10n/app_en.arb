@@ -1232,5 +1232,30 @@
         "type": "String"
       }
     }
+  },
+  "shareActionLabel": "Share Recipe",
+  "@shareActionLabel": {
+    "description": "Menu item label for sharing a recipe as an image."
+  },
+  "shareRecipeSubtitle": "Export as a shareable image",
+  "@shareRecipeSubtitle": {
+    "description": "Menu item subtitle for sharing a recipe as an image."
+  },
+  "shareRecipeErrorMessage": "Could not export recipe image. Please try again.",
+  "@shareRecipeErrorMessage": {
+    "description": "Error message shown if exporting or sharing the recipe image fails."
+  },
+  "shareRecipeDefaultText": "{title} - created in EasyBake",
+  "@shareRecipeDefaultText": {
+    "description": "Default share text sent alongside the recipe image.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "shareCardHealthScoreLabel": "Health Score",
+  "@shareCardHealthScoreLabel": {
+    "description": "Label for the health score badge on the shareable recipe image card."
   }
 }

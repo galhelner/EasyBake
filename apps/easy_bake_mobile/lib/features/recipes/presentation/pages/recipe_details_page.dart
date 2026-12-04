@@ -16,13 +16,14 @@ import '../widgets/recipe_details/recipe_details_skeleton.dart';
 import '../widgets/recipe_details/recipe_details_tab_bar.dart';
 import '../widgets/recipe_details/recipe_details_theme.dart';
 import '../widgets/recipe_details/recipe_details_top_bar.dart';
+import '../widgets/recipe_details/recipe_share_exporter.dart';
 import '../widgets/recipe_details/saving_status_card.dart';
 import '../widgets/recipe_list/delete_confirmation_dialog.dart';
 import 'recipe_create_page.dart';
 
 enum _RecipeDetailTab { ingredients, instructions }
 
-enum _RecipeAction { edit, delete }
+enum _RecipeAction { share, edit, delete }
 
 class RecipeDetailsPage extends ConsumerStatefulWidget {
   final RecipeModel initialRecipe;
@@ -51,6 +52,7 @@ class _RecipeDetailsPageState extends ConsumerState<RecipeDetailsPage> {
   double _ingredientScale = 1;
   bool _isRefreshing = false;
   bool _isDeleting = false;
+  bool _isSharing = false;
 
   @override
   void initState() {
@@ -89,8 +91,29 @@ class _RecipeDetailsPageState extends ConsumerState<RecipeDetailsPage> {
     }
   }
 
+  Future<void> _shareRecipe() async {
+    if (_isSharing) {
+      return;
+    }
+    setState(() {
+      _isSharing = true;
+    });
+    try {
+      await shareRecipeAsImage(context, recipe: _recipe);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSharing = false;
+        });
+      }
+    }
+  }
+
   Future<void> _handleRecipeAction(_RecipeAction action) async {
     switch (action) {
+      case _RecipeAction.share:
+        await _shareRecipe();
+        return;
       case _RecipeAction.edit:
         await _openEditRecipePage();
         return;
@@ -100,6 +123,10 @@ class _RecipeDetailsPageState extends ConsumerState<RecipeDetailsPage> {
   }
 
   Future<void> _handleMenuAction(String action) async {
+    if (action == 'share') {
+      await _handleRecipeAction(_RecipeAction.share);
+      return;
+    }
     if (action == 'edit') {
       await _handleRecipeAction(_RecipeAction.edit);
       return;
@@ -320,9 +347,10 @@ class _RecipeDetailsPageState extends ConsumerState<RecipeDetailsPage> {
                     RecipeDetailsTopBar(
                       onBack: () => Navigator.of(context).maybePop(),
                       onMenuSelected: _handleMenuAction,
-                      isMenuDisabled: _isDeleting,
+                      isMenuDisabled: _isDeleting || _isSharing,
                       showSaveButton: widget.showSaveButton,
                       onSave: showSavingDialogAndSave,
+                      onShare: _isSharing ? null : _shareRecipe,
                     ),
                     const SizedBox(height: 10),
                     RecipeDetailsHero(

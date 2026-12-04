@@ -355,7 +355,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get shareRecipeTitle => 'שתף מתכון';
 
   @override
-  String get shareRecipeSubtitle => 'בחר אחד מהמתכונים שלך כדי לשלוח לקהילה.';
+  String get shareRecipeSubtitle => 'ייצוא כתמונה לשיתוף';
 
   @override
   String get closeTooltip => 'סגירה';
@@ -1016,4 +1016,19 @@ class AppLocalizationsHe extends AppLocalizations {
   String appVersionLabel(String version) {
     return 'v$version';
   }
+
+  @override
+  String get shareActionLabel => 'שתף מתכון';
+
+  @override
+  String get shareRecipeErrorMessage =>
+      'לא ניתן לייצא את תמונת המתכון. נסה שוב.';
+
+  @override
+  String shareRecipeDefaultText(String title) {
+    return '$title - נוצר ב-EasyBake';
+  }
+
+  @override
+  String get shareCardHealthScoreLabel => 'ציון בריאות';
 }
