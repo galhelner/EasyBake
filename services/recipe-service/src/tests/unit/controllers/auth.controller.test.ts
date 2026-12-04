@@ -285,6 +285,57 @@ describe('auth controller', () => {
 		});
 	});
 
+	it('login preserves existing DB fullName when supabase user_metadata has an older fullName', async () => {
+		const { controller, mockSignInWithPassword, mockPrismaUpsert } = await loadAuthControllerModule();
+
+		mockSignInWithPassword.mockResolvedValue({
+			data: {
+				user: {
+					id: 'auth-3',
+					email: 'chef@example.com',
+					user_metadata: { fullName: 'Old Name' },
+				},
+				session: { access_token: 'access-3', refresh_token: 'refresh-3' },
+			},
+			error: null,
+		});
+		mockPrismaUpsert.mockResolvedValue({
+			id: 'db-3',
+			email: 'chef@example.com',
+			fullName: 'Updated DB Name',
+			displayName: 'Updated DB Name',
+		});
+
+		const req = { body: { email: 'chef@example.com', password: 'password123' } };
+		const res = createMockResponse();
+
+		await controller.login(req, res);
+
+		expect(mockPrismaUpsert).toHaveBeenCalledWith({
+			where: { authId: 'auth-3' },
+			update: {
+				email: 'chef@example.com',
+			},
+			create: {
+				authId: 'auth-3',
+				email: 'chef@example.com',
+				fullName: 'Old Name',
+				displayName: 'Old Name',
+			},
+		});
+		expect(res.status).toHaveBeenCalledWith(200);
+		expect(res.json).toHaveBeenCalledWith({
+			access_token: 'access-3',
+			refresh_token: 'refresh-3',
+			user: {
+				id: 'db-3',
+				email: 'chef@example.com',
+				fullName: 'Updated DB Name',
+				displayName: 'Updated DB Name',
+			},
+		});
+	});
+
 	it('emailExists returns 400 on invalid email', async () => {
 		const { controller, mockPrismaFindUnique } = await loadAuthControllerModule();
 		const req = { body: { email: 'invalid-email' } };

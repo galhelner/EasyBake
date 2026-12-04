@@ -161,17 +161,11 @@ export const login = async (req: AuthenticatedRequest, res: Response): Promise<v
           ? data.user.user_metadata.fullName.trim()
           : undefined;
 
-      const updateData: { email: string; fullName?: string } = {
-        email: synchronizedEmail,
-      };
-
-      if (synchronizedFullName) {
-        updateData.fullName = synchronizedFullName;
-      }
-
       user = await prisma.user.upsert({
         where: { authId: supabaseUserId },
-        update: updateData,
+        update: {
+          email: synchronizedEmail,
+        },
         create: {
           authId: supabaseUserId,
           email: synchronizedEmail,
