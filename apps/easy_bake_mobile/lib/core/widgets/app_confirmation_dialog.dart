@@ -33,7 +33,8 @@ class AppConfirmationDialog extends StatelessWidget {
   const AppConfirmationDialog({
     super.key,
     this.title,
-    required this.message,
+    this.message,
+    this.content,
     required this.confirmLabel,
     this.cancelLabel,
     required this.onConfirm,
@@ -43,7 +44,8 @@ class AppConfirmationDialog extends StatelessWidget {
   });
 
   final String? title;
-  final String message;
+  final String? message;
+  final Widget? content;
   final String confirmLabel;
   final String? cancelLabel;
   final VoidCallback onConfirm;
@@ -100,17 +102,23 @@ class AppConfirmationDialog extends StatelessWidget {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 8),
-                  Text(
-                    message,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: _kPrimaryBlue,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      decoration: TextDecoration.none,
+                  if (message != null && message!.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      message!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: _kPrimaryBlue,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        decoration: TextDecoration.none,
+                      ),
                     ),
-                  ),
+                  ],
+                  if (content != null) ...[
+                    const SizedBox(height: 12),
+                    content!,
+                  ],
                   const SizedBox(height: 16),
                   Row(
                     children: [

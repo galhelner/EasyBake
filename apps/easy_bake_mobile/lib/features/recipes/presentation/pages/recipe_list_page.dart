@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:easy_bake_mobile/l10n/app_localizations.dart';
 
+import 'package:easy_bake_mobile/core/widgets/app_confirmation_dialog.dart';
 import '../../../ai-chat/data/services/chat_service.dart';
 import '../../../ai-chat/presentation/pages/ai_chef_chat_popup_page.dart';
 import '../../data/services/recipe_service.dart';
@@ -173,38 +174,55 @@ class _RecipeListPageState extends ConsumerState<RecipeListPage> {
     final name = await showDialog<String>(
       context: context,
       builder: (dialogContext) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Text(l10n.newFolderDialogTitle),
+        return AppConfirmationDialog(
+          title: l10n.newFolderDialogTitle,
+          confirmLabel: l10n.addButtonLabel,
+          cancelLabel: l10n.cancelButtonLabel,
+          confirmColor: const Color(0xFF2E4E69),
+          onCancel: () => Navigator.of(dialogContext).pop(),
+          onConfirm: () =>
+              Navigator.of(dialogContext).pop(controller.text.trim()),
           content: TextField(
             controller: controller,
             autofocus: true,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (value) =>
+                Navigator.of(dialogContext).pop(value.trim()),
+            style: const TextStyle(
+              fontSize: 14,
+              color: Color(0xFF0F3559),
+              fontWeight: FontWeight.w600,
+            ),
             decoration: InputDecoration(
               hintText: l10n.folderNameHint,
-              focusedBorder: const UnderlineInputBorder(
-                borderSide: BorderSide(color: Color(0xFF8BB3D6)),
+              hintStyle: const TextStyle(
+                color: Color(0xFF8A9CAF),
+                fontSize: 14,
+              ),
+              filled: true,
+              fillColor: const Color(0xFFF6FAFF),
+              isDense: true,
+              contentPadding: const EdgeInsetsDirectional.symmetric(
+                horizontal: 14,
+                vertical: 12,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: Color(0xFFD6E3F2)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: Color(0xFFD6E3F2)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(
+                  color: Color(0xFF2E4E69),
+                  width: 1.6,
+                ),
               ),
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(
-                l10n.cancelButtonLabel,
-                style: const TextStyle(color: Color(0xFF4E677D)),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.of(dialogContext).pop(controller.text.trim()),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2E4E69),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              ),
-              child: Text(l10n.addButtonLabel),
-            ),
-          ],
         );
       },
     );
@@ -274,6 +292,20 @@ class _RecipeListPageState extends ConsumerState<RecipeListPage> {
     super.dispose();
   }
 
+  void _openCreateRecipeModal() {
+    showRecipeCreationModal(
+      context,
+      onCreateManually: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => const RecipeCreatePage(),
+          ),
+        );
+      },
+      onCreateFromImage: _createRecipeFromImage,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
@@ -308,19 +340,6 @@ class _RecipeListPageState extends ConsumerState<RecipeListPage> {
             right: 20,
             bottom: fixedMediaQuery.padding.bottom + 12,
             child: BottomActions(
-              onCreate: () {
-                showRecipeCreationModal(
-                  context,
-                  onCreateManually: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const RecipeCreatePage(),
-                      ),
-                    );
-                  },
-                  onCreateFromImage: _createRecipeFromImage,
-                );
-              },
               onAiCreate: () {
                 unawaited(
                   showAiChefChatPopup(
@@ -402,6 +421,7 @@ class _RecipeListPageState extends ConsumerState<RecipeListPage> {
                               searchController: _searchController,
                               onSearchChanged: (_) => setState(() {}),
                               onCreateFolder: _showCreateFolderDialog,
+                              onCreateRecipe: _openCreateRecipeModal,
                               showSearch: hasAnyRecipes,
                             ),
                           ),
