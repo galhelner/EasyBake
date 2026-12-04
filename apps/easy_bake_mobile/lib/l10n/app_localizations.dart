@@ -1849,6 +1849,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add Instructions'**
   String get addInstructionsButtonLabel;
+
+  /// Title of the dialog asking the user if they want to stay signed in after logging in.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay signed in?'**
+  String get rememberMeDialogTitle;
+
+  /// Body message of the remember-me confirmation dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Would you like us to remember you on this device so you stay logged in until you sign out?'**
+  String get rememberMeDialogMessage;
+
+  /// Confirm button label in the remember-me dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Remember me'**
+  String get rememberMeConfirmLabel;
+
+  /// Decline button label in the remember-me dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get rememberMeDeclineLabel;
 }
 
 class _AppLocalizationsDelegate

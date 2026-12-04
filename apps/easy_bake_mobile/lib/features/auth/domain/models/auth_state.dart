@@ -5,6 +5,8 @@ class AuthState {
   final String? fullName;
   final String? displayName;
   final String? accessToken;
+  final String? refreshToken;
+  final bool rememberMe;
 
   const AuthState({
     this.userId,
@@ -12,6 +14,8 @@ class AuthState {
     this.fullName,
     this.displayName,
     this.accessToken,
+    this.refreshToken,
+    this.rememberMe = false,
   });
 
   bool get isAuthenticated => accessToken != null && accessToken!.isNotEmpty;

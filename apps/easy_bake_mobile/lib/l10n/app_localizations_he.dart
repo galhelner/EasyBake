@@ -998,4 +998,17 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get addInstructionsButtonLabel => 'הוסף הוראות';
+
+  @override
+  String get rememberMeDialogTitle => 'להישאר מחובר?';
+
+  @override
+  String get rememberMeDialogMessage =>
+      'האם לזכור אותך במכשיר זה כדי שתישאר מחובר עד שתתנתק?';
+
+  @override
+  String get rememberMeConfirmLabel => 'זכור אותי';
+
+  @override
+  String get rememberMeDeclineLabel => 'לא כרגע';
 }

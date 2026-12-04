@@ -1017,4 +1017,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addInstructionsButtonLabel => 'Add Instructions';
+
+  @override
+  String get rememberMeDialogTitle => 'Stay signed in?';
+
+  @override
+  String get rememberMeDialogMessage =>
+      'Would you like us to remember you on this device so you stay logged in until you sign out?';
+
+  @override
+  String get rememberMeConfirmLabel => 'Remember me';
+
+  @override
+  String get rememberMeDeclineLabel => 'Not now';
 }

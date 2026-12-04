@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:easy_bake_mobile/l10n/app_localizations.dart';
 
 import '../../../home/presentation/pages/home_tabs_page.dart';
+import '../../../../core/widgets/app_confirmation_dialog.dart';
 import '../../data/services/auth_api_service.dart';
 import '../providers/auth_notifier.dart';
 import '../widgets/auth_mode_toggle.dart';
@@ -73,12 +74,17 @@ class _AuthPageState extends ConsumerState<AuthPage> {
       final authState = await authService.login(
         email: email,
         password: password,
+        rememberMe: true,
       );
+
+      final rememberMe = mounted ? await _showRememberMeDialog() : false;
 
       ref
           .read(authNotifierProvider.notifier)
           .setAuth(
             accessToken: authState.accessToken!,
+            refreshToken: rememberMe ? authState.refreshToken : null,
+            rememberMe: rememberMe,
             userId: authState.userId,
             email: authState.email,
             fullName: authState.fullName,
@@ -464,6 +470,18 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     }
 
     return responseData?.toString() ?? '';
+  }
+
+  Future<bool> _showRememberMeDialog() {
+    final l10n = AppLocalizations.of(context)!;
+
+    return showAppConfirmationDialog(
+      context,
+      title: l10n.rememberMeDialogTitle,
+      message: l10n.rememberMeDialogMessage,
+      confirmLabel: l10n.rememberMeConfirmLabel,
+      cancelLabel: l10n.rememberMeDeclineLabel,
+    );
   }
 
   Future<void> _showAuthErrorDialog(_AuthErrorDialogData data) {

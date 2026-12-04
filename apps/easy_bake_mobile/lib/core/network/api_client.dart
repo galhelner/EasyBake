@@ -1,4 +1,4 @@
-﻿import 'package:dio/dio.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -89,18 +89,46 @@ final dioProvider = Provider<Dio>((ref) {
   dio.interceptors.add(
     InterceptorsWrapper(
       onRequest: (options, handler) {
-        final token = ref.read(authTokenProvider);
-        if (token != null && token.isNotEmpty) {
-          options.headers['Authorization'] = 'Bearer $token';
+        if (options.extra['skipAuth'] != true) {
+          final token = ref.read(authTokenProvider);
+          if (token != null && token.isNotEmpty) {
+            options.headers['Authorization'] = 'Bearer $token';
+          }
         }
         handler.next(options);
       },
       onResponse: (response, handler) {
         handler.next(response);
       },
-      onError: (error, handler) {
+      onError: (error, handler) async {
         final statusCode = error.response?.statusCode;
-        if (statusCode == 401) {
+        final extra = error.requestOptions.extra;
+
+        if (statusCode == 401 &&
+            extra['skipAuthRefresh'] != true &&
+            extra['_retriedAuthRefresh'] != true) {
+          final authState = ref.read(authNotifierProvider);
+          if (authState.rememberMe &&
+              authState.refreshToken != null &&
+              authState.refreshToken!.isNotEmpty) {
+            final newToken = await ref
+                .read(authNotifierProvider.notifier)
+                .refreshSessionIfNeeded(force: true);
+            if (newToken != null && newToken.isNotEmpty) {
+              final retryOptions = error.requestOptions;
+              retryOptions.headers['Authorization'] = 'Bearer $newToken';
+              retryOptions.extra['_retriedAuthRefresh'] = true;
+              try {
+                final retryResponse = await dio.fetch<dynamic>(retryOptions);
+                handler.resolve(retryResponse);
+                return;
+              } on DioException catch (retryError) {
+                handler.next(retryError);
+                return;
+              }
+            }
+          }
+
           ref.read(authNotifierProvider.notifier).clear();
         }
         handler.next(error);

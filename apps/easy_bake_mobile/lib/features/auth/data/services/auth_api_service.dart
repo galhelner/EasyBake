@@ -22,14 +22,17 @@ class AuthApiService {
   Future<AuthState> login({
     required String email,
     required String password,
+    bool rememberMe = false,
   }) async {
     final response = await _dio.post(
       '/auth/login',
       data: {'email': email, 'password': password},
+      options: Options(extra: {'skipAuth': true, 'skipAuthRefresh': true}),
     );
 
     final json = response.data as Map<String, dynamic>;
     final accessToken = json['access_token'] as String?;
+    final refreshToken = json['refresh_token'] as String?;
     final user = json['user'] as Map<String, dynamic>?;
 
     if (accessToken == null) {
@@ -41,11 +44,33 @@ class AuthApiService {
 
     return AuthState(
       accessToken: accessToken,
+      refreshToken: rememberMe ? refreshToken : null,
+      rememberMe: rememberMe,
       userId: user?['id'] as String?,
       email: user?['email'] as String?,
       fullName: fullName,
       displayName: displayName,
     );
+  }
+
+  Future<({String accessToken, String refreshToken})> refreshSession({
+    required String refreshToken,
+  }) async {
+    final response = await _dio.post(
+      '/auth/refresh',
+      data: {'refresh_token': refreshToken},
+      options: Options(extra: {'skipAuth': true, 'skipAuthRefresh': true}),
+    );
+
+    final json = response.data as Map<String, dynamic>;
+    final accessToken = json['access_token'] as String?;
+    final newRefreshToken = json['refresh_token'] as String?;
+
+    if (accessToken == null || newRefreshToken == null) {
+      throw Exception('Refresh did not return session tokens');
+    }
+
+    return (accessToken: accessToken, refreshToken: newRefreshToken);
   }
 
   Future<AuthState> register({
@@ -56,6 +81,7 @@ class AuthApiService {
     final response = await _dio.post(
       '/auth/register',
       data: {'fullName': fullName, 'email': email, 'password': password},
+      options: Options(extra: {'skipAuth': true, 'skipAuthRefresh': true}),
     );
 
     final json = response.data as Map<String, dynamic>;

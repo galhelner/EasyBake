@@ -1207,5 +1207,21 @@
   "addInstructionsButtonLabel": "Add Instructions",
   "@addInstructionsButtonLabel": {
     "description": "Button label on the empty instructions card that opens the edit page focused on instructions."
+  },
+  "rememberMeDialogTitle": "Stay signed in?",
+  "@rememberMeDialogTitle": {
+    "description": "Title of the dialog asking the user if they want to stay signed in after logging in."
+  },
+  "rememberMeDialogMessage": "Would you like us to remember you on this device so you stay logged in until you sign out?",
+  "@rememberMeDialogMessage": {
+    "description": "Body message of the remember-me confirmation dialog."
+  },
+  "rememberMeConfirmLabel": "Remember me",
+  "@rememberMeConfirmLabel": {
+    "description": "Confirm button label in the remember-me dialog."
+  },
+  "rememberMeDeclineLabel": "Not now",
+  "@rememberMeDeclineLabel": {
+    "description": "Decline button label in the remember-me dialog."
   }
 }

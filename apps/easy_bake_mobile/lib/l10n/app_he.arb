@@ -1207,5 +1207,21 @@
   "addInstructionsButtonLabel": "הוסף הוראות",
   "@addInstructionsButtonLabel": {
     "description": "Button label on the empty instructions card that opens the edit page focused on instructions."
+  },
+  "rememberMeDialogTitle": "להישאר מחובר?",
+  "@rememberMeDialogTitle": {
+    "description": "Title of the dialog asking the user if they want to stay signed in after logging in."
+  },
+  "rememberMeDialogMessage": "האם לזכור אותך במכשיר זה כדי שתישאר מחובר עד שתתנתק?",
+  "@rememberMeDialogMessage": {
+    "description": "Body message of the remember-me confirmation dialog."
+  },
+  "rememberMeConfirmLabel": "זכור אותי",
+  "@rememberMeConfirmLabel": {
+    "description": "Confirm button label in the remember-me dialog."
+  },
+  "rememberMeDeclineLabel": "לא כרגע",
+  "@rememberMeDeclineLabel": {
+    "description": "Decline button label in the remember-me dialog."
   }
 }
