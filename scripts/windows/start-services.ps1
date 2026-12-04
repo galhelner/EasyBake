@@ -10,36 +10,23 @@ function Test-DockerEngine {
 }
 
 if (-not (Test-DockerEngine)) {
-  Write-Host "Docker engine is not running. Starting Docker engine in headless mode..." -ForegroundColor Yellow
+  Write-Host "Docker engine is not running. Starting Docker Desktop in background..." -ForegroundColor Yellow
 
   $dockerProcess = Get-Process -Name "com.docker.backend", "Docker Desktop" -ErrorAction SilentlyContinue
   if (-not $dockerProcess) {
-    $backendCandidatePaths = @(
-      (Join-Path $env:ProgramFiles "Docker\Docker\resources\com.docker.backend.exe"),
-      (Join-Path $env:ProgramFiles "Docker\Docker\com.docker.backend.exe"),
-      (Join-Path ${env:ProgramFiles(x86)} "Docker\Docker\resources\com.docker.backend.exe"),
-      (Join-Path $env:LocalAppData "Programs\Docker\Docker\resources\com.docker.backend.exe")
+    $desktopCandidatePaths = @(
+      (Join-Path $env:ProgramFiles "Docker\Docker\Docker Desktop.exe"),
+      (Join-Path ${env:ProgramFiles(x86)} "Docker\Docker\Docker Desktop.exe"),
+      (Join-Path $env:LocalAppData "Programs\Docker\Docker\Docker Desktop.exe")
     ) | Where-Object { $_ -and (Test-Path $_) }
 
-    $dockerBackendPath = $backendCandidatePaths | Select-Object -First 1
-    if ($dockerBackendPath) {
-      Start-Process -FilePath $dockerBackendPath -ArgumentList "-with-frontend=false" -WindowStyle Hidden
+    $dockerDesktopPath = $desktopCandidatePaths | Select-Object -First 1
+    if (-not $dockerDesktopPath) {
+      Write-Error "Could not find Docker Desktop executable. Please start Docker manually."
+      exit 1
     }
-    else {
-      $desktopCandidatePaths = @(
-        (Join-Path $env:ProgramFiles "Docker\Docker\Docker Desktop.exe"),
-        (Join-Path ${env:ProgramFiles(x86)} "Docker\Docker\Docker Desktop.exe"),
-        (Join-Path $env:LocalAppData "Programs\Docker\Docker\Docker Desktop.exe")
-      ) | Where-Object { $_ -and (Test-Path $_) }
 
-      $dockerDesktopPath = $desktopCandidatePaths | Select-Object -First 1
-      if (-not $dockerDesktopPath) {
-        Write-Error "Could not find Docker backend or Docker Desktop executable. Please start Docker manually."
-        exit 1
-      }
-
-      Start-Process -FilePath $dockerDesktopPath -ArgumentList "--unattended", "--background" -WindowStyle Hidden
-    }
+    Start-Process -FilePath $dockerDesktopPath -WindowStyle Hidden
   }
 
   Write-Host "Waiting for Docker engine to be ready..." -ForegroundColor Yellow
