@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:easy_bake_mobile/l10n/app_localizations.dart';
 
+import '../../../../core/widgets/skeleton.dart';
 import '../../../recipes/domain/models/recipe_model.dart';
 
 class SummaryCard extends StatelessWidget {
@@ -14,20 +15,31 @@ class SummaryCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsetsDirectional.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFD8E4EE)),
+        color: Colors.white.withValues(alpha: 0.96),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFDCE7F1)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF17324B).withValues(alpha: 0.05),
+            blurRadius: 20,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Row(
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
-              color: const Color(0xFFEAF3FA),
-              borderRadius: BorderRadius.circular(12),
+              gradient: const LinearGradient(
+                colors: [Color(0xFFEAF3FA), Color(0xFFDDEBFF)],
+                begin: AlignmentDirectional.topStart,
+                end: AlignmentDirectional.bottomEnd,
+              ),
+              borderRadius: BorderRadius.circular(14),
             ),
             child: const Icon(
               Icons.menu_book_rounded,
@@ -35,7 +47,7 @@ class SummaryCard extends StatelessWidget {
               size: 24,
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 14),
           Expanded(
             child: recipesAsync.when(
               data: (recipes) => Column(
@@ -44,9 +56,9 @@ class SummaryCard extends StatelessWidget {
                   Text(
                     l10n.summaryCardSavedRecipes(recipes.length),
                     style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF1F334A),
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF0F3559),
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -55,22 +67,25 @@ class SummaryCard extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 13,
                       color: Color(0xFF5D7489),
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
               ),
-              loading: () => Text(
-                l10n.summaryCardLoadingMessage,
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: Color(0xFF5D7489),
-                ),
+              loading: () => const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Skeleton(height: 18, width: 150, borderRadius: 6),
+                  SizedBox(height: 6),
+                  Skeleton(height: 13, width: 180, borderRadius: 6),
+                ],
               ),
               error: (_, stackTrace) => Text(
                 l10n.summaryCardUnavailableMessage,
                 style: const TextStyle(
                   fontSize: 14,
                   color: Color(0xFF5D7489),
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ),

@@ -1,4 +1,3 @@
-import 'package:easy_bake_mobile/core/localization/app_locale_controller.dart';
 import 'package:easy_bake_mobile/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,8 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../domain/models/user_preferences.dart';
 import '../providers/user_preferences_notifier.dart';
-
-enum _LanguageChoice { system, english, hebrew }
+import 'chat_display_name_tile.dart';
+import 'healthy_mode_tile.dart';
+import 'language_selector_tile.dart';
 
 class PreferencesSection extends ConsumerWidget {
   const PreferencesSection({super.key});
@@ -111,34 +111,24 @@ class _PreferencesSectionContentState extends State<_PreferencesSectionContent> 
     });
   }
 
-  void _setLanguageChoice(_LanguageChoice choice) {
-    if (choice == _LanguageChoice.system) {
-      setAppLocale(null);
-      return;
-    }
-
-    if (choice == _LanguageChoice.english) {
-      setAppLocale(const Locale('en'));
-      return;
-    }
-
-    setAppLocale(const Locale('he'));
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final authState = widget.ref.watch(authNotifierProvider);
-    final chatDisplayName = authState.displayName?.trim();
-    final hasCustomChatName =
-        chatDisplayName != null && chatDisplayName.isNotEmpty;
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsetsDirectional.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFD8E4EE)),
+        color: Colors.white.withValues(alpha: 0.96),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFDCE7F1)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF17324B).withValues(alpha: 0.05),
+            blurRadius: 20,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -149,13 +139,17 @@ class _PreferencesSectionContentState extends State<_PreferencesSectionContent> 
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEAF3FA),
-                  borderRadius: BorderRadius.circular(12),
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFEAF3FA), Color(0xFFDDEBFF)],
+                    begin: AlignmentDirectional.topStart,
+                    end: AlignmentDirectional.bottomEnd,
+                  ),
+                  borderRadius: BorderRadius.circular(13),
                 ),
                 child: const Icon(
-                  Icons.settings_rounded,
+                  Icons.tune_rounded,
                   color: Color(0xFF2E4E69),
-                  size: 24,
+                  size: 22,
                 ),
               ),
               const SizedBox(width: 12),
@@ -167,16 +161,17 @@ class _PreferencesSectionContentState extends State<_PreferencesSectionContent> 
                       l10n.preferencesSectionTitle,
                       style: const TextStyle(
                         fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1F334A),
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0F3559),
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 2),
                     Text(
                       l10n.customizeYourExperienceSubtitle,
                       style: const TextStyle(
                         fontSize: 13,
                         color: Color(0xFF5D7489),
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
@@ -185,394 +180,26 @@ class _PreferencesSectionContentState extends State<_PreferencesSectionContent> 
             ],
           ),
           const SizedBox(height: 16),
-          Container(
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                title: Text(
-                  l10n.healthyModeTitle,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF1F334A),
-                  ),
-                ),
-                subtitle: Text(
-                  l10n.healthyModeSubtitle,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF5D7489),
-                  ),
-                ),
-                trailing: Switch(
-                  value: widget.preferences.healthyModeEnabled,
-                  onChanged: (value) {
-                    widget.ref
-                        .read(userPreferencesNotifierProvider.notifier)
-                        .toggleHealthyMode(value);
-                  },
-                  activeThumbColor: const Color(0xFF2E4E69),
-                  activeTrackColor:
-                      const Color(0xFF2E4E69).withValues(alpha: 0.3),
-                ),
-              ),
-            ),
+          HealthyModeTile(
+            enabled: widget.preferences.healthyModeEnabled,
+            onChanged: (value) {
+              widget.ref
+                  .read(userPreferencesNotifierProvider.notifier)
+                  .toggleHealthyMode(value);
+            },
           ),
           const SizedBox(height: 12),
-          Container(
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 8,
-              ),
-              title: Text(
-                l10n.chatDisplayNameLabel,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF1F334A),
-                ),
-              ),
-              subtitle: _isEditingChatNameActive
-                  ? TextField(
-                      controller: _chatDisplayNameController,
-                      maxLength: 50,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: InputDecoration(
-                        hintText: l10n.enterChatDisplayNameHint,
-                        hintStyle: const TextStyle(
-                          color: Color(0xFF8A9CAF),
-                          fontSize: 14,
-                        ),
-                        counterStyle: const TextStyle(
-                          color: Color(0xFF7D90A5),
-                          fontSize: 12,
-                        ),
-                        prefixIcon: const Icon(
-                          Icons.badge_outlined,
-                          color: Color(0xFF5F7890),
-                          size: 20,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(
-                            color: Color(0xFFC9D9E8),
-                          ),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(
-                            color: Color(0xFFC9D9E8),
-                          ),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(
-                            color: Color(0xFF2E4E69),
-                            width: 1.8,
-                          ),
-                        ),
-                        filled: true,
-                        fillColor: Colors.white,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 12,
-                        ),
-                      ),
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: Color(0xFF111B26),
-                        fontWeight: FontWeight.w500,
-                      ),
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.chatDisplayNameDescription,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF5D7489),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: const Color(0xFFD7E3EF)),
-                            boxShadow: [
-                              BoxShadow(
-                                color:
-                                    const Color(0xFF113257).withValues(alpha: 0.03),
-                                blurRadius: 8,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                hasCustomChatName
-                                    ? Icons.verified_user_rounded
-                                    : Icons.person_outline_rounded,
-                                size: 16,
-                                color: hasCustomChatName
-                                    ? const Color(0xFF2E6A48)
-                                    : const Color(0xFF67809A),
-                              ),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  hasCustomChatName
-                                      ? chatDisplayName
-                                      : l10n.usingFullProfileNameByDefaultMessage,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight:
-                                        hasCustomChatName
-                                            ? FontWeight.w700
-                                            : FontWeight.w600,
-                                    color: hasCustomChatName
-                                        ? const Color(0xFF16344B)
-                                        : const Color(0xFF667D91),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-              trailing: !_isEditingChatNameActive
-                  ? Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEAF3FA),
-                        borderRadius: BorderRadius.circular(9),
-                      ),
-                      child: IconButton(
-                        onPressed: _startEditing,
-                        icon: const Icon(
-                          Icons.edit_rounded,
-                          size: 18,
-                          color: Color(0xFF2E4E69),
-                        ),
-                        tooltip: l10n.editTooltip,
-                      ),
-                    )
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF6EAE9),
-                            borderRadius: BorderRadius.circular(9),
-                          ),
-                          child: IconButton(
-                            onPressed: _isSaving ? null : _cancelEditing,
-                            icon: const Icon(
-                              Icons.close_rounded,
-                              size: 18,
-                              color: Color(0xFF7A4340),
-                            ),
-                            tooltip: l10n.cancelTooltip,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF2E4E69),
-                            borderRadius: BorderRadius.circular(9),
-                          ),
-                          child: _isSaving
-                              ? const Center(
-                                  child: SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2.0,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                )
-                              : IconButton(
-                                  onPressed: _saveChatDisplayName,
-                                  icon: const Icon(
-                                    Icons.check_rounded,
-                                    size: 18,
-                                    color: Colors.white,
-                                  ),
-                                  tooltip: l10n.saveTooltip,
-                                ),
-                        ),
-                      ],
-                    ),
-              ),
-            ),
+          ChatDisplayNameTile(
+            controller: _chatDisplayNameController,
+            chatDisplayName: authState.displayName,
+            isEditing: _isEditingChatNameActive,
+            isSaving: _isSaving,
+            onStartEditing: _startEditing,
+            onCancelEditing: _cancelEditing,
+            onSave: _saveChatDisplayName,
           ),
           const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEAF3FA),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
-                        Icons.language_rounded,
-                        color: Color(0xFF2E4E69),
-                        size: 24,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.languageSectionTitle,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF1F334A),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            l10n.customizeYourExperienceSubtitle,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF5D7489),
-                              height: 1.3,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                ValueListenableBuilder<Locale?>(
-                  valueListenable: appLocaleNotifier,
-                  builder: (context, locale, _) {
-                    final selectedChoice = locale == null
-                        ? _LanguageChoice.system
-                        : locale.languageCode == 'he'
-                            ? _LanguageChoice.hebrew
-                            : _LanguageChoice.english;
-
-                    return DropdownMenu<_LanguageChoice>(
-                      initialSelection: selectedChoice,
-                      expandedInsets: EdgeInsets.zero,
-                      width: 240,
-                      enableSearch: false,
-                      menuHeight: 180,
-                      textStyle: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF1F334A),
-                      ),
-                      inputDecorationTheme: InputDecorationTheme(
-                        filled: true,
-                        fillColor: Colors.white,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 14,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: Color(0xFFD7E3EF)),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: Color(0xFFD7E3EF)),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: Color(0xFF2E4E69),
-                            width: 1.4,
-                          ),
-                        ),
-                      ),
-                      leadingIcon: const Icon(
-                        Icons.public_rounded,
-                        size: 18,
-                        color: Color(0xFF5F7890),
-                      ),
-                      trailingIcon: const Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        size: 20,
-                        color: Color(0xFF5F7890),
-                      ),
-                      dropdownMenuEntries: [
-                        DropdownMenuEntry<_LanguageChoice>(
-                          value: _LanguageChoice.system,
-                          label: l10n.languageSystemDefaultLabel,
-                          leadingIcon: const Icon(Icons.auto_mode_rounded, size: 18),
-                        ),
-                        DropdownMenuEntry<_LanguageChoice>(
-                          value: _LanguageChoice.english,
-                          label: l10n.languageEnglishLabel,
-                          leadingIcon: const Icon(Icons.translate_rounded, size: 18),
-                        ),
-                        DropdownMenuEntry<_LanguageChoice>(
-                          value: _LanguageChoice.hebrew,
-                          label: l10n.languageHebrewLabel,
-                          leadingIcon: const Icon(Icons.translate_rounded, size: 18),
-                        ),
-                      ],
-                      onSelected: (choice) {
-                        if (choice == null) {
-                          return;
-                        }
-                        _setLanguageChoice(choice);
-                      },
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
+          const LanguageSelectorTile(),
         ],
       ),
     );

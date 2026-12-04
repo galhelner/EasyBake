@@ -5,10 +5,12 @@ import 'package:easy_bake_mobile/l10n/app_localizations.dart';
 import '../../../auth/presentation/pages/auth_page.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../recipes/presentation/providers/recipe_providers.dart';
-import '../widgets/profile_header.dart';
 import '../widgets/logout_confirmation_dialog.dart';
-import '../widgets/summary_card.dart';
 import '../widgets/preferences_section.dart';
+import '../widgets/profile_backdrop.dart';
+import '../widgets/profile_header.dart';
+import '../widgets/profile_logout_button.dart';
+import '../widgets/summary_card.dart';
 
 class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key});
@@ -38,7 +40,6 @@ class ProfilePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
     final authState = ref.watch(authNotifierProvider);
     final recipesAsync = ref.watch(recipesListProvider);
     final fullName = authState.fullName?.trim();
@@ -47,72 +48,36 @@ class ProfilePage extends ConsumerWidget {
         : l10n.easyBakeUserFallback;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F7F7),
+      backgroundColor: const Color(0xFFF3F7FB),
       body: SafeArea(
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => FocusScope.of(context).unfocus(),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          l10n.profilePageTitle,
-                          style: TextStyle(
-                            fontSize: 30,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF2E4E69),
-                          ),
-                        ),
-                        const SizedBox(height: 18),
-                        ProfileHeader(userName: userName),
-                        const SizedBox(height: 16),
-                        SummaryCard(recipesAsync: recipesAsync),
-                        const SizedBox(height: 16),
-                        const PreferencesSection(),
-                        const SizedBox(height: 16),
-                        // Logout moved into the scrollable content so it's not sticky
-                        ElevatedButton(
-                          onPressed: () => _confirmLogout(context, ref),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFC44545),
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            minimumSize: const Size.fromHeight(54),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            textDirection: isRtl
-                                ? TextDirection.rtl
-                                : TextDirection.ltr,
-                            children: [
-                              const Icon(Icons.logout_rounded),
-                              const SizedBox(width: 8),
-                              Text(
-                                l10n.logoutButtonShortLabel,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+          child: Stack(
+            children: [
+              const ProfileBackdrop(),
+              SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsetsDirectional.fromSTEB(20, 16, 20, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ProfileHeader(
+                      userName: userName,
+                      email: authState.email,
                     ),
-                  ),
+                    const SizedBox(height: 16),
+                    SummaryCard(recipesAsync: recipesAsync),
+                    const SizedBox(height: 16),
+                    const PreferencesSection(),
+                    const SizedBox(height: 20),
+                    ProfileLogoutButton(
+                      onPressed: () => _confirmLogout(context, ref),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
