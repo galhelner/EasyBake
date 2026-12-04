@@ -9,6 +9,30 @@ import { generateAssistantReply, saveMessage, getRecentMessages } from './servic
 
 const app: Application = express();
 app.use(express.json());
+
+app.use((req, res, next) => {
+  if (req.path === '/health') {
+    next();
+    return;
+  }
+
+  const startedAt = Date.now();
+
+  res.on('finish', () => {
+    const durationMs = Date.now() - startedAt;
+    const message = `${req.method} ${req.originalUrl} ${res.statusCode} in ${durationMs}ms`;
+    if (res.statusCode >= 500) {
+      logger.error(message);
+    } else if (res.statusCode >= 400) {
+      logger.warn(message);
+    } else {
+      logger.info(message);
+    }
+  });
+
+  next();
+});
+
 const httpServer = createServer(app);
 const io = new Server(httpServer, {
   cors: {

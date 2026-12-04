@@ -23,13 +23,23 @@ app.use(cors({
 app.use(json());
 
 app.use((req, res, next) => {
-  const startedAt = Date.now();
+  if (req.path === '/health') {
+    next();
+    return;
+  }
 
-  logger.info(`Incoming request: ${req.method} ${req.originalUrl}`);
+  const startedAt = Date.now();
 
   res.on('finish', () => {
     const durationMs = Date.now() - startedAt;
-    logger.info(`Completed ${req.method} ${req.originalUrl} ${res.statusCode} in ${durationMs}ms`);
+    const message = `${req.method} ${req.originalUrl} ${res.statusCode} in ${durationMs}ms`;
+    if (res.statusCode >= 500) {
+      logger.error(message);
+    } else if (res.statusCode >= 400) {
+      logger.warn(message);
+    } else {
+      logger.info(message);
+    }
   });
 
   next();
