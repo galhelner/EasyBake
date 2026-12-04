@@ -49,21 +49,21 @@ class RecipeCreateHeader extends StatelessWidget {
             fit: BoxFit.contain,
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         Expanded(
           child: Text(
             title,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: primaryColor,
-              fontSize: 22,
+              fontSize: 19,
               fontWeight: FontWeight.w800,
-              height: 1.2,
+              height: 1.15,
             ),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         _HeaderSaveButton(
           onSave: isSaving ? null : onSave,
           isSaving: isSaving,

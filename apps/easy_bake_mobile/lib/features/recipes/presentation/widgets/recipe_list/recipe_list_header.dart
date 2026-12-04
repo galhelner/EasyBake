@@ -93,14 +93,17 @@ class _AddRecipeButtonState extends State<_AddRecipeButton> {
               padding: const EdgeInsetsDirectional.symmetric(horizontal: 16),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF315C84), Color(0xFF2E4E69)],
+                  colors: [Color(0xFFEAF3FD), Color(0xFFDDEBFF)],
                   begin: AlignmentDirectional.topStart,
                   end: AlignmentDirectional.bottomEnd,
                 ),
                 borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: const Color(0xFF8BB3D6).withValues(alpha: 0.55),
+                ),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF2E4E69).withValues(alpha: 0.22),
+                    color: const Color(0xFF8BB3D6).withValues(alpha: 0.18),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -112,7 +115,7 @@ class _AddRecipeButtonState extends State<_AddRecipeButton> {
                   const Icon(
                     Icons.add_rounded,
                     size: 19,
-                    color: Colors.white,
+                    color: Color(0xFF2F5D7E),
                   ),
                   const SizedBox(width: 6),
                   Text(
@@ -120,7 +123,7 @@ class _AddRecipeButtonState extends State<_AddRecipeButton> {
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: Color(0xFF0F3559),
                     ),
                   ),
                 ],
