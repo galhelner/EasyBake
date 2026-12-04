@@ -330,7 +330,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get createRecipeManuallySubtitle => 'הוסף את המתכון שלך שלב אחר שלב';
 
   @override
-  String get aiMagicPhotoToRecipeTitle => 'קסם בינה מלאכותית: תמונה למתכון';
+  String get aiMagicPhotoToRecipeTitle => 'קסם ה-AI: תמונה למתכון';
 
   @override
   String get aiMagicPhotoToRecipeSubtitle =>
