@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:easy_bake_mobile/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ShoppingListAddButton extends StatefulWidget {
   const ShoppingListAddButton({super.key, required this.onPressed});
@@ -24,29 +24,59 @@ class _ShoppingListAddButtonState extends State<ShoppingListAddButton> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
-    return GestureDetector(
-      onTapDown: (_) => _setPressed(true),
-      onTapUp: (_) => _setPressed(false),
-      onTapCancel: () => _setPressed(false),
-      onTap: widget.onPressed,
-      child: AnimatedScale(
-        scale: _isPressed ? 0.94 : 1,
-        duration: const Duration(milliseconds: 130),
-        curve: Curves.easeOutCubic,
-        child: SizedBox(
-          width: 56,
-          height: 56,
+    return Tooltip(
+      message: l10n.shoppingListAddItemTitle,
+      child: GestureDetector(
+        onTapDown: (_) => _setPressed(true),
+        onTapUp: (_) => _setPressed(false),
+        onTapCancel: () => _setPressed(false),
+        child: AnimatedScale(
+          scale: _isPressed ? 0.95 : 1.0,
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOutCubic,
           child: Material(
-            color: const Color(0xFF8BB3D6),
-            elevation: 4,
-            shape: const CircleBorder(),
+            color: Colors.transparent,
             child: InkWell(
-              customBorder: const CircleBorder(),
               onTap: widget.onPressed,
-              child: Tooltip(
-                message: l10n.shoppingListAddItemTitle,
-                child: const Center(
-                  child: Icon(Icons.add, size: 28, color: Colors.white),
+              borderRadius: BorderRadius.circular(14),
+              child: Ink(
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF315C84), Color(0xFF2E4E69)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF2E4E69).withValues(alpha: 0.22),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.add_rounded,
+                      size: 19,
+                      color: Colors.white,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      l10n.addButtonLabel,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

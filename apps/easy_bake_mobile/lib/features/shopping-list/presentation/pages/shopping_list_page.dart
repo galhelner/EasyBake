@@ -1,22 +1,22 @@
 import 'dart:async';
 
 import 'package:easy_bake_mobile/l10n/app_localizations.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../recipes/data/services/recipe_service.dart';
 import '../../../recipes/presentation/widgets/recipe_list/delete_confirmation_dialog.dart';
 import '../../../recipes/presentation/widgets/recipe_list/deleting_status_card.dart';
 import '../../data/services/shopping_list_service.dart';
-import '../providers/shopping_list_providers.dart';
 import '../../domain/models/shopping_list_item_model.dart';
-import '../widgets/shopping_list_add_button.dart';
+import '../providers/shopping_list_providers.dart';
+import '../widgets/ingredient_editor_dialog.dart';
 import '../widgets/shopping_list_empty_state.dart';
-import '../widgets/shopping_list_loading_state.dart';
 import '../widgets/shopping_list_error_state.dart';
 import '../widgets/shopping_list_header_card.dart';
 import '../widgets/shopping_list_item_card.dart';
-import '../widgets/ingredient_editor_dialog.dart';
+import '../widgets/shopping_list_loading_state.dart';
+import '../widgets/shopping_list_progress_bar.dart';
 
 class ShoppingListPage extends ConsumerStatefulWidget {
   const ShoppingListPage({super.key});
@@ -95,17 +95,18 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
 
   Future<void> _toggleChecked(ShoppingListItemModel item, bool checked) async {
     final l10n = AppLocalizations.of(context)!;
-    ref.read(shoppingListOptimisticCheckedProvider.notifier).updateState((state) => {
-          ...state,
-          item.id: checked,
-        });
+    ref
+        .read(shoppingListOptimisticCheckedProvider.notifier)
+        .updateState((state) => {...state, item.id: checked});
 
     try {
       await ref
           .read(shoppingListServiceProvider)
           .updateShoppingListItem(id: item.id, checked: checked);
     } catch (_) {
-      ref.read(shoppingListOptimisticCheckedProvider.notifier).updateState((state) {
+      ref.read(shoppingListOptimisticCheckedProvider.notifier).updateState((
+        state,
+      ) {
         final newState = Map<String, bool>.from(state);
         newState.remove(item.id);
         return newState;
@@ -138,49 +139,54 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
       builder: (dialogContext) {
         final l10n = AppLocalizations.of(dialogContext)!;
 
-        return StatefulBuilder(builder: (ctx, setState) {
-          if (isDeleting) {
-            Future.microtask(() async {
-              try {
-                await ref
-                    .read(shoppingListServiceProvider)
-                    .deleteShoppingListItem(item.id);
-                deleteSucceeded = true;
-                if (dialogContext.mounted) {
-                  setState(() {
-                    isDeleting = false;
-                  });
+        return StatefulBuilder(
+          builder: (ctx, setState) {
+            if (isDeleting) {
+              Future.microtask(() async {
+                try {
+                  await ref
+                      .read(shoppingListServiceProvider)
+                      .deleteShoppingListItem(item.id);
+                  deleteSucceeded = true;
+                  if (dialogContext.mounted) {
+                    setState(() {
+                      isDeleting = false;
+                    });
+                  }
+                  ref.invalidate(shoppingListItemsProvider);
+                } catch (_) {
+                  deleteSucceeded = false;
+                  deleteErrorMessage = l10n.shoppingListItemDeleteFailedMessage;
+                  if (dialogContext.mounted) {
+                    setState(() {
+                      isDeleting = false;
+                    });
+                  }
                 }
-                ref.invalidate(shoppingListItemsProvider);
-              } catch (_) {
-                deleteSucceeded = false;
-                deleteErrorMessage = l10n.shoppingListItemDeleteFailedMessage;
-                if (dialogContext.mounted) {
-                  setState(() {
-                    isDeleting = false;
-                  });
-                }
-              }
-            });
-          }
+              });
+            }
 
-          return Dialog(
-            backgroundColor: Colors.transparent,
-            insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-            child: Center(
-              child: DeletingStatusCard(
-                isDeleting: isDeleting,
-                deleteSucceeded: deleteSucceeded,
-                deleteErrorMessage: deleteErrorMessage,
-                deletingMessage: l10n.deletingShoppingListItemMessage,
-                deletedMessage: l10n.shoppingListItemDeletedMessage,
-                onOk: () {
-                  Navigator.of(dialogContext).pop();
-                },
+            return Dialog(
+              backgroundColor: Colors.transparent,
+              insetPadding: const EdgeInsets.symmetric(
+                horizontal: 24,
+                vertical: 24,
               ),
-            ),
-          );
-        });
+              child: Center(
+                child: DeletingStatusCard(
+                  isDeleting: isDeleting,
+                  deleteSucceeded: deleteSucceeded,
+                  deleteErrorMessage: deleteErrorMessage,
+                  deletingMessage: l10n.deletingShoppingListItemMessage,
+                  deletedMessage: l10n.shoppingListItemDeletedMessage,
+                  onOk: () {
+                    Navigator.of(dialogContext).pop();
+                  },
+                ),
+              ),
+            );
+          },
+        );
       },
     );
   }
@@ -208,58 +214,6 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
     );
   }
 
-  Widget _buildEditButton(BuildContext context, AppLocalizations l10n) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () {
-          setState(() {
-            _isEditMode = !_isEditMode;
-          });
-        },
-        borderRadius: BorderRadius.circular(12),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: _isEditMode
-                ? const Color(0xFFEAF4EC)
-                : const Color(0xFFF0F6FF),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: _isEditMode
-                  ? const Color(0xFFD0E6D4)
-                  : const Color(0xFFDAE6F5),
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                _isEditMode ? Icons.check_circle_outline_rounded : Icons.edit_rounded,
-                size: 16,
-                color: _isEditMode
-                    ? const Color(0xFF5F8E68)
-                    : const Color(0xFF2F5D7E),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                _isEditMode ? l10n.doneLabel : l10n.editActionLabel,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  color: _isEditMode
-                      ? const Color(0xFF5F8E68)
-                      : const Color(0xFF2F5D7E),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -270,7 +224,9 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
       shoppingListItemsProvider,
       (previous, next) {
         if (next is AsyncData) {
-          ref.read(shoppingListOptimisticCheckedProvider.notifier).setState(const {});
+          ref
+              .read(shoppingListOptimisticCheckedProvider.notifier)
+              .setState(const {});
           final items = next.value;
           if (items == null || items.isEmpty) {
             if (_isEditMode) {
@@ -283,151 +239,230 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
       },
     );
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FB),
-      floatingActionButtonLocation: Directionality.of(context) == TextDirection.rtl
-          ? FloatingActionButtonLocation.startFloat
-          : FloatingActionButtonLocation.endFloat,
-      floatingActionButton: ShoppingListAddButton(onPressed: _addItem),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final minCardHeight = (constraints.maxHeight - 240.0).clamp(150.0, double.infinity);
+    final loadedItems = shoppingListAsync.asData?.value;
+    final hasItems = loadedItems != null && loadedItems.isNotEmpty;
 
-            return RefreshIndicator(
+    return Scaffold(
+      backgroundColor: const Color(0xFFF3F7FB),
+      body: SafeArea(
+        child: Stack(
+          children: [
+            const _ShoppingListBackdrop(),
+            RefreshIndicator(
               onRefresh: _refreshList,
               color: const Color(0xFF17324B),
-              child: ListView(
+              child: CustomScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
-                children: [
-                  ShoppingListHeaderCard(
-                    title: l10n.shoppingListPageTitle,
-                  ),
-                  const SizedBox(height: 16),
-                  shoppingListAsync.when(
-                    loading: () => const ShoppingListLoadingState(),
-                    error: (error, _) => ShoppingListErrorState(
-                      message: error.toString().replaceFirst('Exception: ', ''),
-                      onRetry: _refreshList,
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(
+                      16,
+                      16,
+                      16,
+                      0,
                     ),
+                    sliver: SliverToBoxAdapter(
+                      child: ShoppingListHeaderCard(
+                        title: l10n.shoppingListPageTitle,
+                        itemCount: loadedItems?.length,
+                        showEditButton: hasItems,
+                        isEditMode: _isEditMode,
+                        onToggleEditMode: () {
+                          setState(() {
+                            _isEditMode = !_isEditMode;
+                          });
+                        },
+                        onAddItem: _addItem,
+                      ),
+                    ),
+                  ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 16)),
+                  ...shoppingListAsync.when(
+                    loading: () => const [
+                      SliverPadding(
+                        padding: EdgeInsetsDirectional.fromSTEB(16, 0, 16, 32),
+                        sliver: SliverToBoxAdapter(
+                          child: ShoppingListLoadingState(),
+                        ),
+                      ),
+                    ],
+                    error: (error, _) => [
+                      SliverPadding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          16,
+                          0,
+                          16,
+                          32,
+                        ),
+                        sliver: SliverToBoxAdapter(
+                          child: ShoppingListErrorState(
+                            message: error.toString().replaceFirst(
+                              'Exception: ',
+                              '',
+                            ),
+                            onRetry: _refreshList,
+                          ),
+                        ),
+                      ),
+                    ],
                     data: (items) {
                       if (items.isEmpty) {
                         if (shoppingListAsync.isLoading) {
-                          return const ShoppingListLoadingState();
+                          return const [
+                            SliverPadding(
+                              padding: EdgeInsetsDirectional.fromSTEB(
+                                16,
+                                0,
+                                16,
+                                32,
+                              ),
+                              sliver: SliverToBoxAdapter(
+                                child: ShoppingListLoadingState(),
+                              ),
+                            ),
+                          ];
                         }
-                        return const ShoppingListEmptyState();
+                        return [
+                          SliverPadding(
+                            padding: const EdgeInsetsDirectional.fromSTEB(
+                              16,
+                              0,
+                              16,
+                              32,
+                            ),
+                            sliver: SliverToBoxAdapter(
+                              child: ShoppingListEmptyState(
+                                onAddItem: _addItem,
+                              ),
+                            ),
+                          ),
+                        ];
                       }
 
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Align(
-                            alignment: AlignmentDirectional.centerEnd,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 6.0),
-                              child: _buildEditButton(context, l10n),
+                      final checkedCount = items.where((item) {
+                        return optimisticChecked[item.id] ?? item.checked;
+                      }).length;
+
+                      return [
+                        SliverPadding(
+                          padding: const EdgeInsetsDirectional.symmetric(
+                            horizontal: 16,
+                          ),
+                          sliver: SliverToBoxAdapter(
+                            child: ShoppingListProgressBar(
+                              totalCount: items.length,
+                              checkedCount: checkedCount,
                             ),
                           ),
-                          const SizedBox(height: 8),
-                          Container(
-                            width: double.infinity,
-                            constraints: BoxConstraints(minHeight: minCardHeight),
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(24),
-                              border: Border.all(color: const Color(0xFFE4EBF2)),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(0xFF17324B).withValues(alpha: 0.05),
-                                  blurRadius: 20,
-                                  offset: const Offset(0, 8),
-                                ),
-                              ],
-                            ),
-                            child: _isEditMode
-                                ? ReorderableListView(
-                                    shrinkWrap: true,
-                                    physics: const NeverScrollableScrollPhysics(),
-                                    buildDefaultDragHandles: false,
-                                    onReorderItem: (oldIndex, newIndex) {
-                                      ref
-                                          .read(shoppingListItemsProvider.notifier)
-                                          .reorderItems(oldIndex, newIndex);
-                                    },
-                                    children: [
-                                      for (var index = 0;
-                                          index < items.length;
-                                          index++)
-                                        Padding(
-                                          key: ValueKey(items[index].id),
-                                          padding: EdgeInsets.only(
-                                            bottom: index == items.length - 1
-                                                ? 0
-                                                : 10,
-                                          ),
-                                          child: ShoppingListItemCard(
-                                            item: items[index].copyWith(
-                                              checked: optimisticChecked[
-                                                      items[index].id] ??
-                                                  items[index].checked,
-                                            ),
-                                            onToggleChecked: (value) =>
-                                                _toggleChecked(
-                                                    items[index], value),
-                                            onEdit: () =>
-                                                _editItem(items[index]),
-                                            onDelete: () =>
-                                                _deleteItem(items[index]),
-                                            isEditMode: _isEditMode,
-                                            dragHandle:
-                                                ReorderableDragStartListener(
-                                              index: index,
-                                              child: const Icon(
-                                                Icons.drag_handle_rounded,
-                                                color: Color(0xFF8BB3D6),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                  )
-                                : Column(
-                                    children: [
-                                      for (var index = 0;
-                                          index < items.length;
-                                          index++) ...[
-                                        ShoppingListItemCard(
-                                          key: ValueKey(items[index].id),
-                                          item: items[index].copyWith(
-                                            checked: optimisticChecked[
-                                                    items[index].id] ??
-                                                items[index].checked,
+                        ),
+                        const SliverToBoxAdapter(child: SizedBox(height: 14)),
+                        SliverPadding(
+                          padding: const EdgeInsetsDirectional.fromSTEB(
+                            16,
+                            0,
+                            16,
+                            32,
+                          ),
+                          sliver: _isEditMode
+                              ? SliverList.separated(
+                                  itemCount: items.length,
+                                  separatorBuilder: (_, _) =>
+                                      const SizedBox(height: 8),
+                                  itemBuilder: (context, index) {
+                                    final item = items[index];
+                                    return ShoppingListItemCard(
+                                      key: ValueKey(item.id),
+                                      item: item.copyWith(
+                                        checked:
+                                            optimisticChecked[item.id] ??
+                                            item.checked,
+                                      ),
+                                      onToggleChecked: (value) =>
+                                          _toggleChecked(item, value),
+                                      onEdit: () => _editItem(item),
+                                      onDelete: () => _deleteItem(item),
+                                      isEditMode: _isEditMode,
+                                    );
+                                  },
+                                )
+                              : SliverReorderableList(
+                                  itemCount: items.length,
+                                  proxyDecorator: (child, index, animation) {
+                                    return Material(
+                                      color: Colors.transparent,
+                                      elevation: 6,
+                                      shadowColor: const Color(
+                                        0xFF17324B,
+                                      ).withValues(alpha: 0.16),
+                                      borderRadius: BorderRadius.circular(16),
+                                      child: child,
+                                    );
+                                  },
+                                  onReorder: (oldIndex, newIndex) {
+                                    final targetIndex = newIndex > oldIndex
+                                        ? newIndex - 1
+                                        : newIndex;
+                                    ref
+                                        .read(
+                                          shoppingListItemsProvider.notifier,
+                                        )
+                                        .reorderItems(oldIndex, targetIndex);
+                                  },
+                                  itemBuilder: (context, index) {
+                                    final item = items[index];
+                                    return Padding(
+                                      key: ValueKey(item.id),
+                                      padding: EdgeInsets.only(
+                                        bottom: index == items.length - 1
+                                            ? 0
+                                            : 8,
+                                      ),
+                                      child: ReorderableDelayedDragStartListener(
+                                        index: index,
+                                        child: ShoppingListItemCard(
+                                          item: item.copyWith(
+                                            checked:
+                                                optimisticChecked[item.id] ??
+                                                item.checked,
                                           ),
                                           onToggleChecked: (value) =>
-                                              _toggleChecked(
-                                                  items[index], value),
-                                          onEdit: () => _editItem(items[index]),
-                                          onDelete: () =>
-                                              _deleteItem(items[index]),
+                                              _toggleChecked(item, value),
+                                          onEdit: () => _editItem(item),
+                                          onDelete: () => _deleteItem(item),
                                           isEditMode: _isEditMode,
                                         ),
-                                        if (index != items.length - 1)
-                                          const SizedBox(height: 10),
-                                      ],
-                                    ],
-                                  ),
-                          ),
-                          const SizedBox(height: 80), // Spacer for the FAB
-                        ],
-                      );
+                                      ),
+                                    );
+                                  },
+                                ),
+                        ),
+                      ];
                     },
                   ),
                 ],
               ),
-            );
-          },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ShoppingListBackdrop extends StatelessWidget {
+  const _ShoppingListBackdrop();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox.expand(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFF3F7FB), Color(0xFFEAF2FB), Color(0xFFFDF8EF)],
+            stops: [0.0, 0.52, 1.0],
+          ),
         ),
       ),
     );

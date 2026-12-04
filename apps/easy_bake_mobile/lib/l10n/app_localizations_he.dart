@@ -518,7 +518,12 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get shoppingListEmptySubtitle =>
-      'הקישו על כפתור ה-+ למטה כדי להוסיף פריטים לרשימה.';
+      'הקישו על כפתור ה-+ למעלה כדי להוסיף פריטים לרשימה.';
+
+  @override
+  String shoppingListProgressSummary(int checkedCount, int totalCount) {
+    return '$checkedCount מתוך $totalCount פריטים סומנו';
+  }
 
   @override
   String get shoppingListEmptyBackLabel => 'חזרה';

@@ -527,6 +527,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Tap the + button to add items to your list.';
 
   @override
+  String shoppingListProgressSummary(int checkedCount, int totalCount) {
+    return '$checkedCount of $totalCount items checked';
+  }
+
+  @override
   String get shoppingListEmptyBackLabel => 'Go Back';
 
   @override

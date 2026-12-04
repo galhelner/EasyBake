@@ -1034,6 +1034,12 @@ abstract class AppLocalizations {
   /// **'Tap the + button to add items to your list.'**
   String get shoppingListEmptySubtitle;
 
+  /// Progress summary showing how many shopping list items are checked.
+  ///
+  /// In en, this message translates to:
+  /// **'{checkedCount} of {totalCount} items checked'**
+  String shoppingListProgressSummary(int checkedCount, int totalCount);
+
   /// Button label to go back from an empty shopping list page.
   ///
   /// In en, this message translates to:

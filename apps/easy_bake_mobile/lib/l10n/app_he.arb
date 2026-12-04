@@ -327,9 +327,21 @@
   "@shoppingListEmptyTitle": {
     "description": "Title shown when there are no items in the shopping list."
   },
-  "shoppingListEmptySubtitle": "הקישו על כפתור ה-+ למטה כדי להוסיף פריטים לרשימה.",
+  "shoppingListEmptySubtitle": "הקישו על כפתור ה-+ למעלה כדי להוסיף פריטים לרשימה.",
   "@shoppingListEmptySubtitle": {
     "description": "Subtitle shown when there are no items in the shopping list."
+  },
+  "shoppingListProgressSummary": "{checkedCount} מתוך {totalCount} פריטים סומנו",
+  "@shoppingListProgressSummary": {
+    "description": "Progress summary showing how many shopping list items are checked.",
+    "placeholders": {
+      "checkedCount": {
+        "type": "int"
+      },
+      "totalCount": {
+        "type": "int"
+      }
+    }
   },
   "shoppingListEmptyBackLabel": "חזרה",
   "@shoppingListEmptyBackLabel": {
