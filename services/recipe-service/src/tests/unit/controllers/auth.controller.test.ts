@@ -8,6 +8,7 @@ type MockResponse = {
 type AuthControllerModule = {
 	register: (req: any, res: any) => Promise<void>;
 	login: (req: any, res: any) => Promise<void>;
+	refresh: (req: any, res: any) => Promise<void>;
 	emailExists: (req: any, res: any) => Promise<void>;
 };
 
@@ -17,6 +18,7 @@ type AuthModuleLoad = {
 	mockSignUp: ReturnType<typeof jest.fn>;
 	mockUpdateUser: ReturnType<typeof jest.fn>;
 	mockSignInWithPassword: ReturnType<typeof jest.fn>;
+	mockRefreshSession: ReturnType<typeof jest.fn>;
 	mockPrismaUpsert: ReturnType<typeof jest.fn>;
 	mockPrismaFindUnique: ReturnType<typeof jest.fn>;
 	mockLoggerInfo: ReturnType<typeof jest.fn>;
@@ -40,12 +42,14 @@ async function loadAuthControllerModule(): Promise<AuthModuleLoad> {
 	const mockSignUp = jest.fn();
 	const mockUpdateUser = jest.fn();
 	const mockSignInWithPassword = jest.fn();
+	const mockRefreshSession = jest.fn();
 
 	const mockGetSupabaseClient = jest.fn(() => ({
 		auth: {
 			signUp: mockSignUp,
 			updateUser: mockUpdateUser,
 			signInWithPassword: mockSignInWithPassword,
+			refreshSession: mockRefreshSession,
 		},
 	}));
 
@@ -84,6 +88,7 @@ async function loadAuthControllerModule(): Promise<AuthModuleLoad> {
 		mockSignUp,
 		mockUpdateUser,
 		mockSignInWithPassword,
+		mockRefreshSession,
 		mockPrismaUpsert,
 		mockPrismaFindUnique,
 		mockLoggerInfo,
@@ -326,5 +331,61 @@ describe('auth controller', () => {
 
 		expect(res.status).toHaveBeenCalledWith(200);
 		expect(res.json).toHaveBeenCalledWith({ exists: false });
+	});
+
+	it('refresh returns 400 when refresh_token is missing', async () => {
+		const { controller, mockRefreshSession } = await loadAuthControllerModule();
+		const req = { body: {} };
+		const res = createMockResponse();
+
+		await controller.refresh(req, res);
+
+		expect(res.status).toHaveBeenCalledWith(400);
+		expect(res.json).toHaveBeenCalledWith(
+			expect.objectContaining({ error: 'Validation error' })
+		);
+		expect(mockRefreshSession).not.toHaveBeenCalled();
+	});
+
+	it('refresh returns 401 when supabase returns error or no session', async () => {
+		const { controller, mockRefreshSession } = await loadAuthControllerModule();
+		mockRefreshSession.mockResolvedValue({
+			data: { session: null },
+			error: { message: 'Invalid Refresh Token' },
+		});
+
+		const req = { body: { refresh_token: 'bad-refresh-token' } };
+		const res = createMockResponse();
+
+		await controller.refresh(req, res);
+
+		expect(mockRefreshSession).toHaveBeenCalledWith({ refresh_token: 'bad-refresh-token' });
+		expect(res.status).toHaveBeenCalledWith(401);
+		expect(res.json).toHaveBeenCalledWith({ error: 'Invalid Refresh Token' });
+	});
+
+	it('refresh returns 200 with new access_token and refresh_token', async () => {
+		const { controller, mockRefreshSession } = await loadAuthControllerModule();
+		mockRefreshSession.mockResolvedValue({
+			data: {
+				session: {
+					access_token: 'new-access-token',
+					refresh_token: 'new-refresh-token',
+				},
+			},
+			error: null,
+		});
+
+		const req = { body: { refresh_token: 'old-refresh-token' } };
+		const res = createMockResponse();
+
+		await controller.refresh(req, res);
+
+		expect(mockRefreshSession).toHaveBeenCalledWith({ refresh_token: 'old-refresh-token' });
+		expect(res.status).toHaveBeenCalledWith(200);
+		expect(res.json).toHaveBeenCalledWith({
+			access_token: 'new-access-token',
+			refresh_token: 'new-refresh-token',
+		});
 	});
 });

@@ -16,6 +16,10 @@ const loginSchema = z.object({
   password: z.string().min(1),
 });
 
+const refreshSchema = z.object({
+  refresh_token: z.string().min(1),
+});
+
 const emailExistsBodySchema = z.object({
   email: z.string().email(),
 });
@@ -192,6 +196,34 @@ export const login = async (req: AuthenticatedRequest, res: Response): Promise<v
   } catch (err) {
     logger.error(`Login error: ${err instanceof Error ? err.message : String(err)}`);
     res.status(500).json({ error: 'Failed to login' });
+  }
+};
+
+export const refresh = async (req: Request, res: Response): Promise<void> => {
+  const parsed = refreshSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Validation error', details: parsed.error.flatten() });
+    return;
+  }
+
+  try {
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase.auth.refreshSession({
+      refresh_token: parsed.data.refresh_token,
+    });
+
+    if (error || !data.session?.access_token || !data.session?.refresh_token) {
+      res.status(401).json({ error: error?.message ?? 'Invalid or expired refresh token' });
+      return;
+    }
+
+    res.status(200).json({
+      access_token: data.session.access_token,
+      refresh_token: data.session.refresh_token,
+    });
+  } catch (err) {
+    logger.error(`Refresh token error: ${err instanceof Error ? err.message : String(err)}`);
+    res.status(500).json({ error: 'Failed to refresh session' });
   }
 };
 
