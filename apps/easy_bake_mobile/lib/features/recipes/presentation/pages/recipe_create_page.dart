@@ -15,6 +15,7 @@ import '../widgets/recipe_create/recipe_create_dynamic_section.dart';
 import '../widgets/recipe_create/recipe_create_header.dart';
 import '../widgets/recipe_create/recipe_create_input_field.dart';
 import '../widgets/recipe_create/recipe_create_upload_card.dart';
+import '../widgets/recipe_details/recipe_details_tab_bar.dart';
 
 class RecipeCreatePage extends ConsumerStatefulWidget {
   const RecipeCreatePage({
@@ -70,6 +71,7 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
   bool _removeExistingImage = false;
   String? _titleError;
   String? _ingredientError;
+  bool _isIngredientsTabSelected = true;
 
   bool get _isEditMode {
     final initialRecipe =
@@ -103,6 +105,7 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
       _applyInitialRecipe();
       _isInitialized = true;
       if (widget.focusInstructions) {
+        _isIngredientsTabSelected = false;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) {
             return;
@@ -483,17 +486,118 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
       _ingredientError = ingredientsMissing
           ? 'At least one ingredient is required.'
           : null;
+      if (ingredientsMissing) {
+        _isIngredientsTabSelected = true;
+      }
     });
 
     return !titleMissing && !ingredientsMissing;
   }
 
   void _handleTitleChanged(String value) {
-    if (_titleError == null) return;
-    if (value.trim().isEmpty) return;
     setState(() {
-      _titleError = null;
+      if (_titleError != null && value.trim().isNotEmpty) {
+        _titleError = null;
+      }
     });
+  }
+
+  void _handleFormFieldChanged() {
+    setState(() {});
+  }
+
+  bool _stringListsEqual(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  bool _stringMapsEqual(Map<String, String> a, Map<String, String> b) {
+    final normalizedA = <String, String>{
+      for (final entry in a.entries)
+        if (entry.value.trim().isNotEmpty)
+          entry.key.trim().toLowerCase(): entry.value.trim(),
+    };
+    final normalizedB = <String, String>{
+      for (final entry in b.entries)
+        if (entry.value.trim().isNotEmpty)
+          entry.key.trim().toLowerCase(): entry.value.trim(),
+    };
+    if (normalizedA.length != normalizedB.length) return false;
+    for (final entry in normalizedA.entries) {
+      if (normalizedB[entry.key] != entry.value) return false;
+    }
+    return true;
+  }
+
+  bool _hasChanges(BuildContext context) {
+    final initial = _resolvedInitialRecipe;
+    if (!_isEditMode) {
+      if (initial != null) return true;
+      return _titleController.text.trim().isNotEmpty ||
+          _collectValues(_ingredientControllers).isNotEmpty ||
+          _collectValues(_instructionControllers).isNotEmpty ||
+          _selectedImageBytes != null ||
+          _selectedImageFile != null;
+    }
+
+    if (initial == null) return true;
+    if (_selectedImageBytes != null ||
+        _selectedImageFile != null ||
+        _removeExistingImage) {
+      return true;
+    }
+    if (_titleController.text.trim() != initial.title.trim()) {
+      return true;
+    }
+
+    final initialAuthor = initial.recipeBy ?? '';
+    final resolvedInitialAuthor = (initialAuthor.toLowerCase() == 'ai chef')
+        ? AppLocalizations.of(context)!.aiChefName
+        : initialAuthor;
+    if (_authorController.text.trim() != resolvedInitialAuthor.trim()) {
+      return true;
+    }
+
+    final initialIngredients = initial.ingredients
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    if (!_stringListsEqual(
+      _collectValues(_ingredientControllers),
+      initialIngredients,
+    )) {
+      return true;
+    }
+
+    if (!_stringMapsEqual(
+      _collectIngredientAmountsByName(),
+      initial.ingredientAmounts,
+    )) {
+      return true;
+    }
+
+    if (!_stringMapsEqual(
+      _collectIngredientIconsByName(),
+      initial.ingredientIcons,
+    )) {
+      return true;
+    }
+
+    final initialInstructions = initial.instructions
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    if (!_stringListsEqual(
+      _collectValues(_instructionControllers),
+      initialInstructions,
+    )) {
+      return true;
+    }
+
+    return false;
   }
 
   void _handleIngredientChanged(String _, {int? index}) {
@@ -505,11 +609,11 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
 
     final hasAnyIngredient = _collectValues(_ingredientControllers).isNotEmpty;
 
-    if (_ingredientError != null && hasAnyIngredient) {
-      setState(() {
+    setState(() {
+      if (_ingredientError != null && hasAnyIngredient) {
         _ingredientError = null;
-      });
-    }
+      }
+    });
 
     if (index != null && index < _ingredientSelectedIcons.length) {
       if (_ingredientSelectedIcons[index].isNotEmpty) {
@@ -815,6 +919,7 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
             minLines: 1,
             maxLines: 1,
             hintFontSize: 14,
+            onChanged: (_) => _handleFormFieldChanged(),
           ),
         ],
       );
@@ -857,6 +962,7 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
             minLines: 1,
             maxLines: 1,
             hintFontSize: 11,
+            onChanged: (_) => _handleFormFieldChanged(),
           ),
         ),
       ],
@@ -873,6 +979,7 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
       hintColor: _kHintText,
       minLines: 1,
       maxLines: 6,
+      onChanged: (_) => _handleFormFieldChanged(),
     );
   }
 
@@ -1084,6 +1191,8 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
                           FocusScope.of(context).unfocus();
                           Navigator.of(context).maybePop();
                         },
+                        onSave: _hasChanges(context) ? _saveRecipe : null,
+                        isSaving: _isLoading,
                         primaryColor: _kPrimaryBlue,
                         logoAssetPath: _kLogoAssetPath,
                         isEditMode: _isEditMode,
@@ -1125,6 +1234,7 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
                         hintColor: _kHintText,
                         minLines: 1,
                         maxLines: 1,
+                        onChanged: (_) => _handleFormFieldChanged(),
                       ),
                       if (_titleError != null) ...[
                         const SizedBox(height: 10),
@@ -1171,63 +1281,42 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
                             : null,
                       ),
                       const SizedBox(height: 20),
-                      RecipeCreateDynamicSection(
-                        title: l10n.ingredientsTabLabel,
-                        itemCount: _ingredientControllers.length,
-                        minItemCount: 1,
-                        itemBuilder: _buildIngredientItem,
-                        onAdd: _addIngredientField,
-                        onRemove: _removeIngredientField,
-                        primaryColor: _kPrimaryBlue,
-                        errorText: _ingredientError,
+                      RecipeDetailsTabBar(
+                        isIngredientsSelected: _isIngredientsTabSelected,
+                        onIngredientsTap: () {
+                          setState(() {
+                            _isIngredientsTabSelected = true;
+                          });
+                        },
+                        onInstructionsTap: () {
+                          setState(() {
+                            _isIngredientsTabSelected = false;
+                          });
+                        },
                       ),
-                      const SizedBox(height: 28),
-                      RecipeCreateDynamicSection(
-                        key: _instructionsSectionKey,
-                        title: l10n.instructionsTabLabel,
-                        itemCount: _instructionControllers.length,
-                        minItemCount: 0,
-                        itemBuilder: _buildInstructionItem,
-                        onAdd: _addInstructionField,
-                        onRemove: _removeInstructionField,
-                        primaryColor: _kPrimaryBlue,
-                      ),
-                      const SizedBox(height: 24),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: _isLoading ? null : _saveRecipe,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _kButtonBlue,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            elevation: 2,
-                            disabledBackgroundColor: _kButtonBlue.withValues(
-                              alpha: 0.5,
-                            ),
-                          ),
-                          child: _isLoading
-                              ? const SizedBox(
-                                  height: 20,
-                                  width: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.5,
-                                    color: Colors.white,
-                                  ),
-                                )
-                                : Text(
-                                  l10n.saveButtonLabel,
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: 0.3,
-                                  ),
-                                ),
+                      const SizedBox(height: 16),
+                      if (_isIngredientsTabSelected)
+                        RecipeCreateDynamicSection(
+                          title: l10n.ingredientsTabLabel,
+                          itemCount: _ingredientControllers.length,
+                          minItemCount: 1,
+                          itemBuilder: _buildIngredientItem,
+                          onAdd: _addIngredientField,
+                          onRemove: _removeIngredientField,
+                          primaryColor: _kPrimaryBlue,
+                          errorText: _ingredientError,
+                        )
+                      else
+                        RecipeCreateDynamicSection(
+                          key: _instructionsSectionKey,
+                          title: l10n.instructionsTabLabel,
+                          itemCount: _instructionControllers.length,
+                          minItemCount: 0,
+                          itemBuilder: _buildInstructionItem,
+                          onAdd: _addInstructionField,
+                          onRemove: _removeInstructionField,
+                          primaryColor: _kPrimaryBlue,
                         ),
-                      ),
                       const SizedBox(height: 24),
                     ],
                   ),
