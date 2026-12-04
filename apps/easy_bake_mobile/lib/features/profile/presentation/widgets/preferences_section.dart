@@ -341,19 +341,23 @@ class _PreferencesSectionContentState extends State<_PreferencesSectionContent> 
                                     : const Color(0xFF67809A),
                               ),
                               const SizedBox(width: 8),
-                              Text(
-                                hasCustomChatName
-                                    ? chatDisplayName
-                                    : l10n.usingFullProfileNameByDefaultMessage,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight:
-                                      hasCustomChatName
-                                          ? FontWeight.w700
-                                          : FontWeight.w600,
-                                  color: hasCustomChatName
-                                      ? const Color(0xFF16344B)
-                                      : const Color(0xFF667D91),
+                              Flexible(
+                                child: Text(
+                                  hasCustomChatName
+                                      ? chatDisplayName
+                                      : l10n.usingFullProfileNameByDefaultMessage,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight:
+                                        hasCustomChatName
+                                            ? FontWeight.w700
+                                            : FontWeight.w600,
+                                    color: hasCustomChatName
+                                        ? const Color(0xFF16344B)
+                                        : const Color(0xFF667D91),
+                                  ),
                                 ),
                               ),
                             ],
