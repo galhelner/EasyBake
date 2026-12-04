@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:easy_bake_mobile/l10n/app_localizations.dart';
 import 'core/services/notification_service.dart';
 import 'core/localization/app_locale_controller.dart';
@@ -20,13 +21,24 @@ Future<void> main() async {
   /// This ensures the notification plugin is set up once globally, not per-widget.
   await NotificationService().initialize();
   await restoreAppLocaleFromStorage();
+  final packageInfo = await PackageInfo.fromPlatform();
+  final appVersion = packageInfo.version.isNotEmpty
+      ? packageInfo.version
+      : '1.0.0';
 
   final container = ProviderContainer();
-  runApp(UncontrolledProviderScope(container: container, child: const MyApp()));
+  runApp(
+    UncontrolledProviderScope(
+      container: container,
+      child: MyApp(appVersion: appVersion),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, this.appVersion = '1.0.0'});
+
+  final String appVersion;
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +62,7 @@ class MyApp extends StatelessWidget {
             brightness: Brightness.light,
             typography: Typography.material2021(),
           ),
-          home: const AppBootstrapPage(),
+          home: AppBootstrapPage(appVersion: appVersion),
         );
       },
     );
@@ -58,7 +70,9 @@ class MyApp extends StatelessWidget {
 }
 
 class AppBootstrapPage extends ConsumerStatefulWidget {
-  const AppBootstrapPage({super.key});
+  const AppBootstrapPage({super.key, required this.appVersion});
+
+  final String appVersion;
 
   @override
   ConsumerState<AppBootstrapPage> createState() => _AppBootstrapPageState();
@@ -126,7 +140,11 @@ class _AppBootstrapPageState extends ConsumerState<AppBootstrapPage>
     final isAuthenticated = ref.watch(authNotifierProvider).isAuthenticated;
 
     if (_showSplash || !_isBootstrapped) {
-      return _AnimatedSplash(animation: _controller, logoAsset: _logoAsset);
+      return _AnimatedSplash(
+        animation: _controller,
+        logoAsset: _logoAsset,
+        appVersion: widget.appVersion,
+      );
     }
 
     return isAuthenticated ? const HomeTabsPage() : const AuthPage();
@@ -134,13 +152,19 @@ class _AppBootstrapPageState extends ConsumerState<AppBootstrapPage>
 }
 
 class _AnimatedSplash extends StatelessWidget {
-  const _AnimatedSplash({required this.animation, required this.logoAsset});
+  const _AnimatedSplash({
+    required this.animation,
+    required this.logoAsset,
+    required this.appVersion,
+  });
 
   final Animation<double> animation;
   final String logoAsset;
+  final String appVersion;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final logoScale = CurvedAnimation(
       parent: animation,
       curve: Curves.easeOutBack,
@@ -173,51 +197,80 @@ class _AnimatedSplash extends StatelessWidget {
             end: AlignmentDirectional.bottomEnd,
           ),
         ),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+        child: SafeArea(
+          child: Stack(
             children: [
-              FadeTransition(
-                opacity: logoOpacity,
-                child: ScaleTransition(
-                  scale: logoScale,
-                  child: Image.asset(
-                    logoAsset,
-                    width: 120,
-                    height: 120,
-                    fit: BoxFit.contain,
-                  ),
+              Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    FadeTransition(
+                      opacity: logoOpacity,
+                      child: ScaleTransition(
+                        scale: logoScale,
+                        child: Image.asset(
+                          logoAsset,
+                          width: 120,
+                          height: 120,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    FadeTransition(
+                      opacity: textOpacity,
+                      child: SlideTransition(
+                        position: textSlide,
+                        child: const Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Column(
+                            children: [
+                              Text(
+                                'EasyBake',
+                                style: TextStyle(
+                                  fontSize: 34,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.3,
+                                  color: Color(0xFF0F3559),
+                                ),
+                              ),
+                              SizedBox(height: 8),
+                              Text(
+                                'The brain behind your best meals.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w500,
+                                  color: Color(0xFF315C84),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 28),
-              FadeTransition(
-                opacity: textOpacity,
-                child: SlideTransition(
-                  position: textSlide,
-                  child: const Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Column(
-                      children: [
-                        Text(
-                          'EasyBake',
-                          style: TextStyle(
-                            fontSize: 34,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.3,
-                            color: Color(0xFF0F3559),
-                          ),
+              Positioned.directional(
+                textDirection: Directionality.of(context),
+                start: 0,
+                end: 0,
+                bottom: 24,
+                child: FadeTransition(
+                  opacity: textOpacity,
+                  child: Center(
+                    child: Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Text(
+                        l10n.appVersionLabel(appVersion),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 0.4,
+                          color: Color(0xFF315C84),
                         ),
-                        SizedBox(height: 8),
-                        Text(
-                          'The brain behind your best meals.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                            color: Color(0xFF315C84),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),

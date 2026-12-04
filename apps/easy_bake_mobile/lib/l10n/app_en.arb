@@ -1223,5 +1223,14 @@
   "rememberMeDeclineLabel": "Not now",
   "@rememberMeDeclineLabel": {
     "description": "Decline button label in the remember-me dialog."
+  },
+  "appVersionLabel": "v{version}",
+  "@appVersionLabel": {
+    "description": "App version label displayed at the bottom of the splash screen.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
   }
 }

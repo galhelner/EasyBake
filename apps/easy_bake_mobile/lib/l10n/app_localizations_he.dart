@@ -1011,4 +1011,9 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get rememberMeDeclineLabel => 'לא כרגע';
+
+  @override
+  String appVersionLabel(String version) {
+    return 'v$version';
+  }
 }

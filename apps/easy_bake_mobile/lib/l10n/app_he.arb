@@ -1223,5 +1223,14 @@
   "rememberMeDeclineLabel": "לא כרגע",
   "@rememberMeDeclineLabel": {
     "description": "Decline button label in the remember-me dialog."
+  },
+  "appVersionLabel": "v{version}",
+  "@appVersionLabel": {
+    "description": "תווית גרסת האפליקציה המוצגת בתחתית מסך הפתיחה.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
   }
 }

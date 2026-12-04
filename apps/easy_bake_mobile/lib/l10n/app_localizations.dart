@@ -1873,6 +1873,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not now'**
   String get rememberMeDeclineLabel;
+
+  /// App version label displayed at the bottom of the splash screen.
+  ///
+  /// In en, this message translates to:
+  /// **'v{version}'**
+  String appVersionLabel(String version);
 }
 
 class _AppLocalizationsDelegate
