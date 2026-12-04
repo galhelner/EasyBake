@@ -414,15 +414,12 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
                                       child: child,
                                     );
                                   },
-                                  onReorder: (oldIndex, newIndex) {
-                                    final targetIndex = newIndex > oldIndex
-                                        ? newIndex - 1
-                                        : newIndex;
+                                  onReorderItem: (oldIndex, newIndex) {
                                     ref
                                         .read(
                                           shoppingListItemsProvider.notifier,
                                         )
-                                        .reorderItems(oldIndex, targetIndex);
+                                        .reorderItems(oldIndex, newIndex);
                                   },
                                   itemBuilder: (context, index) {
                                     final item = items[index];
