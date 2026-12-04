@@ -1036,4 +1036,42 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get shareCardHealthScoreLabel => 'ציון בריאות';
+
+  @override
+  String get dashboardGreetingMorning => 'בוקר טוב';
+
+  @override
+  String get dashboardGreetingAfternoon => 'צהריים טובים';
+
+  @override
+  String get dashboardGreetingEvening => 'ערב טוב';
+
+  @override
+  String get dashboardHeroSubtitle => 'מה אופים היום?';
+
+  @override
+  String get dashboardStatRecipes => 'מתכונים';
+
+  @override
+  String get dashboardStatAvgHealth => 'בריאות';
+
+  @override
+  String get dashboardStatToBuy => 'לקנות';
+
+  @override
+  String get dashboardQuickActionAiChef => 'שאל את השף';
+
+  @override
+  String get dashboardQuickActionNewRecipe => 'מתכון חדש';
+
+  @override
+  String get dashboardQuickActionShopping => 'רשימת קניות';
+
+  @override
+  String get dashboardAvgScoreLabel => 'ציון ממוצע';
+
+  @override
+  String dashboardShoppingProgressLabel(int checked, int total) {
+    return '$checked מתוך $total סומנו';
+  }
 }

@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:easy_bake_mobile/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../recipes/domain/models/recipe_model.dart';
 import 'dashboard_empty_dashboard_card.dart';
@@ -32,50 +32,69 @@ class DashboardHealthStatisticsSection extends StatelessWidget {
       );
     }
 
+    final avgScore = (recipes.fold<int>(0, (sum, r) => sum + r.healthScore) /
+            total)
+        .round();
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth > 420;
-        final chartSize = isWide ? 164.0 : 180.0;
+        final chartSize = isWide ? 156.0 : 168.0;
 
-        final chart = Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: chartSize,
-              height: chartSize,
-              child: CustomPaint(
+        final chart = SizedBox(
+          width: chartSize,
+          height: chartSize,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              CustomPaint(
                 size: Size.square(chartSize),
-                painter: DashboardHealthPieChartPainter(slices: slices),
+                painter: DashboardHealthPieChartPainter(
+                  slices: slices,
+                  strokeWidth: 16.0,
+                ),
               ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              l10n.recipeCountLabel(total),
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF5E7387).withValues(alpha: 0.95),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '$avgScore',
+                    style: const TextStyle(
+                      color: Color(0xFF0F3559),
+                      fontSize: 30,
+                      fontWeight: FontWeight.w800,
+                      height: 1.0,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.dashboardAvgScoreLabel,
+                    style: TextStyle(
+                      color: const Color(0xFF2E4E69).withValues(alpha: 0.72),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
+            ],
+          ),
         );
 
         final legend = Column(
-          children: slices
-              .map(
-                (slice) => Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: DashboardLegendRow(slice: slice),
-                ),
-              )
-              .toList(growable: false),
+          children: [
+            for (var i = 0; i < slices.length; i++) ...[
+              DashboardLegendRow(slice: slices[i]),
+              if (i != slices.length - 1) const SizedBox(height: 8),
+            ],
+          ],
         );
 
         if (isWide) {
           return Row(
             children: [
               chart,
-              const SizedBox(width: 18),
+              const SizedBox(width: 20),
               Expanded(child: legend),
             ],
           );
@@ -84,7 +103,7 @@ class DashboardHealthStatisticsSection extends StatelessWidget {
         return Column(
           children: [
             chart,
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
             legend,
           ],
         );
@@ -94,22 +113,22 @@ class DashboardHealthStatisticsSection extends StatelessWidget {
 
   List<DashboardHealthSlice> _buildSlices(List<RecipeModel> recipes) {
     final counts = <DashboardRecipeHealthCategory, int>{
-      DashboardRecipeHealthCategory.unhealthy: 0,
-      DashboardRecipeHealthCategory.average: 0,
       DashboardRecipeHealthCategory.healthy: 0,
+      DashboardRecipeHealthCategory.average: 0,
+      DashboardRecipeHealthCategory.unhealthy: 0,
     };
 
     for (final recipe in recipes) {
-      counts[dashboardCategoryForScore(recipe.healthScore)] =
-          (counts[dashboardCategoryForScore(recipe.healthScore)] ?? 0) + 1;
+      final category = dashboardCategoryForScore(recipe.healthScore);
+      counts[category] = (counts[category] ?? 0) + 1;
     }
 
     final entries = [
       DashboardHealthSlice(
-        category: DashboardRecipeHealthCategory.unhealthy,
-        label: l10n.unhealthyBadgeLabel,
-        count: counts[DashboardRecipeHealthCategory.unhealthy] ?? 0,
-        color: const Color(0xFFFF6B6B),
+        category: DashboardRecipeHealthCategory.healthy,
+        label: l10n.healthyBadgeLabel,
+        count: counts[DashboardRecipeHealthCategory.healthy] ?? 0,
+        color: const Color(0xFF34C759),
       ),
       DashboardHealthSlice(
         category: DashboardRecipeHealthCategory.average,
@@ -118,10 +137,10 @@ class DashboardHealthStatisticsSection extends StatelessWidget {
         color: const Color(0xFFF5B52E),
       ),
       DashboardHealthSlice(
-        category: DashboardRecipeHealthCategory.healthy,
-        label: l10n.healthyBadgeLabel,
-        count: counts[DashboardRecipeHealthCategory.healthy] ?? 0,
-        color: const Color(0xFF34C759),
+        category: DashboardRecipeHealthCategory.unhealthy,
+        label: l10n.unhealthyBadgeLabel,
+        count: counts[DashboardRecipeHealthCategory.unhealthy] ?? 0,
+        color: const Color(0xFFFF6B6B),
       ),
     ];
 

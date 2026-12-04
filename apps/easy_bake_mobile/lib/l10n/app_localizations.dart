@@ -1909,6 +1909,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Health Score'**
   String get shareCardHealthScoreLabel;
+
+  /// Morning greeting shown on the home dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get dashboardGreetingMorning;
+
+  /// Afternoon greeting shown on the home dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get dashboardGreetingAfternoon;
+
+  /// Evening greeting shown on the home dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get dashboardGreetingEvening;
+
+  /// Culinary subtitle shown below the welcome greeting on the home dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'What are we baking today?'**
+  String get dashboardHeroSubtitle;
+
+  /// Label for total recipes metric in the home dashboard hero.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipes'**
+  String get dashboardStatRecipes;
+
+  /// Label for average health score metric in the home dashboard hero.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg Health'**
+  String get dashboardStatAvgHealth;
+
+  /// Label for remaining shopping list items metric in the home dashboard hero.
+  ///
+  /// In en, this message translates to:
+  /// **'To Buy'**
+  String get dashboardStatToBuy;
+
+  /// Quick action button label to open the AI Chef chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask AI Chef'**
+  String get dashboardQuickActionAiChef;
+
+  /// Quick action button label to create a new recipe.
+  ///
+  /// In en, this message translates to:
+  /// **'New Recipe'**
+  String get dashboardQuickActionNewRecipe;
+
+  /// Quick action button label to open the shopping list.
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping'**
+  String get dashboardQuickActionShopping;
+
+  /// Label shown inside the health donut chart center.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg Score'**
+  String get dashboardAvgScoreLabel;
+
+  /// Progress summary shown above the shopping list preview on the home dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'{checked} of {total} checked'**
+  String dashboardShoppingProgressLabel(int checked, int total);
 }
 
 class _AppLocalizationsDelegate

@@ -1269,5 +1269,61 @@
   "shareCardHealthScoreLabel": "ציון בריאות",
   "@shareCardHealthScoreLabel": {
     "description": "Label for the health score badge on the shareable recipe image card."
+  },
+  "dashboardGreetingMorning": "בוקר טוב",
+  "@dashboardGreetingMorning": {
+    "description": "Morning greeting shown on the home dashboard."
+  },
+  "dashboardGreetingAfternoon": "צהריים טובים",
+  "@dashboardGreetingAfternoon": {
+    "description": "Afternoon greeting shown on the home dashboard."
+  },
+  "dashboardGreetingEvening": "ערב טוב",
+  "@dashboardGreetingEvening": {
+    "description": "Evening greeting shown on the home dashboard."
+  },
+  "dashboardHeroSubtitle": "מה אופים היום?",
+  "@dashboardHeroSubtitle": {
+    "description": "Culinary subtitle shown below the welcome greeting on the home dashboard."
+  },
+  "dashboardStatRecipes": "מתכונים",
+  "@dashboardStatRecipes": {
+    "description": "Label for total recipes metric in the home dashboard hero."
+  },
+  "dashboardStatAvgHealth": "בריאות",
+  "@dashboardStatAvgHealth": {
+    "description": "Label for average health score metric in the home dashboard hero."
+  },
+  "dashboardStatToBuy": "לקנות",
+  "@dashboardStatToBuy": {
+    "description": "Label for remaining shopping list items metric in the home dashboard hero."
+  },
+  "dashboardQuickActionAiChef": "שאל את השף",
+  "@dashboardQuickActionAiChef": {
+    "description": "Quick action button label to open the AI Chef chat."
+  },
+  "dashboardQuickActionNewRecipe": "מתכון חדש",
+  "@dashboardQuickActionNewRecipe": {
+    "description": "Quick action button label to create a new recipe."
+  },
+  "dashboardQuickActionShopping": "רשימת קניות",
+  "@dashboardQuickActionShopping": {
+    "description": "Quick action button label to open the shopping list."
+  },
+  "dashboardAvgScoreLabel": "ציון ממוצע",
+  "@dashboardAvgScoreLabel": {
+    "description": "Label shown inside the health donut chart center."
+  },
+  "dashboardShoppingProgressLabel": "{checked} מתוך {total} סומנו",
+  "@dashboardShoppingProgressLabel": {
+    "description": "Progress summary shown above the shopping list preview on the home dashboard.",
+    "placeholders": {
+      "checked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
   }
 }

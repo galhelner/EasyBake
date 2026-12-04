@@ -1054,4 +1054,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shareCardHealthScoreLabel => 'Health Score';
+
+  @override
+  String get dashboardGreetingMorning => 'Good morning';
+
+  @override
+  String get dashboardGreetingAfternoon => 'Good afternoon';
+
+  @override
+  String get dashboardGreetingEvening => 'Good evening';
+
+  @override
+  String get dashboardHeroSubtitle => 'What are we baking today?';
+
+  @override
+  String get dashboardStatRecipes => 'Recipes';
+
+  @override
+  String get dashboardStatAvgHealth => 'Avg Health';
+
+  @override
+  String get dashboardStatToBuy => 'To Buy';
+
+  @override
+  String get dashboardQuickActionAiChef => 'Ask AI Chef';
+
+  @override
+  String get dashboardQuickActionNewRecipe => 'New Recipe';
+
+  @override
+  String get dashboardQuickActionShopping => 'Shopping';
+
+  @override
+  String get dashboardAvgScoreLabel => 'Avg Score';
+
+  @override
+  String dashboardShoppingProgressLabel(int checked, int total) {
+    return '$checked of $total checked';
+  }
 }
