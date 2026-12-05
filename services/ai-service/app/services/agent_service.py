@@ -75,19 +75,19 @@ class AgentService:
         # 1. Setup Request Context variables
         auth_token_var.set(authorization)
         recipe_id_var.set(recipe_id)
-        
+
         # 2. Setup the stream queue
         queue = asyncio.Queue()
         stream_queue_var.set(queue)
-        
+
         formatted_prompt = ""
         if recipe_context:
             formatted_prompt += f"Recipe Context:\n{recipe_context}\n\n"
         formatted_prompt += f"Page Context: {page_context}\n"
         formatted_prompt += f"User message: {prompt}"
-        
+
         logger.info(f"Incoming prompt request: prompt='{prompt}', page_context='{page_context}', session_id='{session_id}', recipe_id='{recipe_id}'")
-        
+
         # Create an async task to run the agent
         async def run_agent():
             try:
@@ -110,37 +110,37 @@ class AgentService:
                     logger.info(f"🚀 [Session Load] Resuming existing agent session: {session_id}")
 
                 msg = types.Content(parts=[types.Part.from_text(text=formatted_prompt)])
-                
+
                 active_agents = set()
                 async for event in self.runner.run_async(user_id="default_user", session_id=session.id, new_message=msg):
                     author = event.author
                     node_path = event.node_info.path if event.node_info else ""
-                    
+
                     # Trace agent activation
                     if author and author != "user" and author not in active_agents:
                         active_agents.add(author)
                         logger.info(f"🚀 [Agent Activate] Specialist agent '{author}' is now active (Path: {node_path})")
-                    
+
                     # Trace agent routing / transfer
                     if event.actions and event.actions.transfer_to_agent:
                         logger.info(f"🤖 [Agent Routing] '{author}' is delegating task to sub-agent '{event.actions.transfer_to_agent}'")
-                        
+
                     # Trace agent escalation
                     if event.actions and event.actions.escalate:
                         logger.info(f"↩️ [Agent Escalation] '{author}' is returning control to parent agent")
-                        
+
                     # Trace tool/function calls
                     function_calls = event.get_function_calls()
                     if function_calls:
                         for fc in function_calls:
                             logger.info(f"🔧 [Tool Call] Agent '{author}' is calling tool '{fc.name}' with arguments: {fc.args}")
-                            
+
                     # Trace tool/function responses
                     function_responses = event.get_function_responses()
                     if function_responses:
                         for fr in function_responses:
                             logger.info(f"✅ [Tool Response] Tool '{fr.name}' returned success: {str(fr.response)[:150]}...")
-                    
+
                     text_chunk = None
                     if event.content and event.content.parts:
                         for part in event.content.parts:
@@ -148,21 +148,21 @@ class AgentService:
                             if t:
                                 text_chunk = t
                                 break
-                                
+
                     if text_chunk:
                         logger.info(f"💬 [Agent Response Chunk] '{author}': '{text_chunk}'")
                         await queue.put({"type": "text", "delta": text_chunk})
-     
-                logger.info(f"🏁 [Agent Finished] Multi-Agent session execution completed.")
+
+                logger.info("🏁 [Agent Finished] Multi-Agent session execution completed.")
             except Exception as e:
                 logger.error(f"Agent stream run failed: {e}")
                 await queue.put({"type": "error", "message": "AI assistant encountered an error. Please try again."})
             finally:
                 await queue.put("[DONE]")
-                
+
         # Start the runner task in the background
         asyncio.create_task(run_agent())
-        
+
         while True:
             item = await queue.get()
             yield item
