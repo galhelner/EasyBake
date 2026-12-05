@@ -1,14 +1,13 @@
-import json
 import base64
 import binascii
 from typing import Optional
-from pydantic import BaseModel
 
 from fastapi import APIRouter, HTTPException, Header
 from app.core.logger import get_logger
+from app.schemas.chat import AgentChatRequest
 from app.schemas.ingredient import IngredientSchema
 from app.schemas.recipe import RecipeSchema
-from app.schemas.router import (
+from app.schemas.requests import (
     ImageRecipeRequest,
     EmbeddingRequest,
     EmbeddingResponse,
@@ -24,23 +23,9 @@ from app.services.llm_service import (
 from app.services.agent_service import agent_service
 from app.utils.helpers import (
     streaming_response,
+    stream_agent_sse_events,
     http_exception_from_error,
 )
-
-
-class ChatHistoryItem(BaseModel):
-    role: str
-    content: str
-
-
-class AgentChatRequest(BaseModel):
-    prompt: str
-    page_context: str
-    session_id: str
-    recipe_context: Optional[str] = None
-    recipe_id: Optional[str] = None
-    history: Optional[list[ChatHistoryItem]] = None
-
 
 router = APIRouter()
 logger = get_logger()
@@ -49,77 +34,19 @@ logger = get_logger()
 @router.post("/agent/chat")
 async def agent_chat_endpoint(
     payload: AgentChatRequest,
-    authorization: Optional[str] = Header(None)
+    authorization: Optional[str] = Header(None),
 ):
     logger.info("Received request for: /api/agent/chat")
-    session_id = payload.session_id
-    
-    async def sse_event_generator():
-        DELIMITER = "---METADATA---"
-        DELIMITER_LEN = len(DELIMITER)
-        LOOKBACK_SIZE = DELIMITER_LEN - 1
-        
-        metadata_buffer = ""
-        found_delimiter = False
-        pending_text = ""
-        
-        try:
-            async for item in agent_service.chat_stream(
-                prompt=payload.prompt,
-                page_context=payload.page_context,
-                session_id=session_id,
-                recipe_context=payload.recipe_context,
-                recipe_id=payload.recipe_id,
-                authorization=authorization,
-                history=payload.history,
-            ):
-                if item == "[DONE]":
-                    # Yield any leftover pending text
-                    if pending_text and not found_delimiter:
-                        yield f"data: {json.dumps({'delta': pending_text, 'type': 'text'})}\n\n"
-                    # Process and yield metadata if accumulated
-                    if metadata_buffer.strip():
-                        try:
-                            metadata_obj = json.loads(metadata_buffer.strip())
-                            yield f"data: {json.dumps({'type': 'metadata', **metadata_obj})}\n\n"
-                        except json.JSONDecodeError:
-                            pass
-                    yield "data: [DONE]\n\n"
-                    break
-                
-                if isinstance(item, dict):
-                    if item.get("type") == "text":
-                        chunk_str = item["delta"]
-                        
-                        if not found_delimiter:
-                            search_space = pending_text + chunk_str
-                            delimiter_index = search_space.find(DELIMITER)
-                            
-                            if delimiter_index == -1:
-                                if len(search_space) > LOOKBACK_SIZE:
-                                    text_to_yield = search_space[:-LOOKBACK_SIZE]
-                                    if text_to_yield:
-                                        yield f"data: {json.dumps({'delta': text_to_yield, 'type': 'text'})}\n\n"
-                                    pending_text = search_space[-LOOKBACK_SIZE:]
-                                else:
-                                    pending_text = search_space
-                            else:
-                                text_before_delimiter = search_space[:delimiter_index]
-                                if text_before_delimiter:
-                                    yield f"data: {json.dumps({'delta': text_before_delimiter, 'type': 'text'})}\n\n"
-                                metadata_buffer = search_space[delimiter_index + DELIMITER_LEN:].lstrip('\n')
-                                found_delimiter = True
-                                pending_text = ""
-                        else:
-                            metadata_buffer += chunk_str
-                    else:
-                        yield f"data: {json.dumps(item)}\n\n"
-        except Exception as e:
-            logger.error(f"SSE generator failed: {e}")
-            yield f"data: {json.dumps({'type': 'error', 'message': 'AI stream interrupted. Please try again.'})}\n\n"
-            yield "data: [DONE]\n\n"
-            
-    return streaming_response(sse_event_generator())
+    event_stream = agent_service.chat_stream(
+        prompt=payload.prompt,
+        page_context=payload.page_context,
+        session_id=payload.session_id,
+        recipe_context=payload.recipe_context,
+        recipe_id=payload.recipe_id,
+        authorization=authorization,
+        history=payload.history,
+    )
+    return streaming_response(stream_agent_sse_events(event_stream))
 
 
 @router.post("/generate-recipe-from-image", response_model=RecipeSchema)

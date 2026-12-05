@@ -1,6 +1,6 @@
 import json
 import re
-from collections.abc import Iterator
+from collections.abc import AsyncIterator
 from fastapi import HTTPException
 from fastapi.responses import StreamingResponse
 from app.core.logger import get_logger
@@ -13,94 +13,64 @@ SSE_HEADERS = {
     "X-Accel-Buffering": "no",
 }
 
+METADATA_DELIMITER = "---METADATA---"
 
-def stream_json_text_field(raw_stream: Iterator[str], text_field: str = "answer") -> Iterator[str]:
-    """Stream text immediately, then metadata. Enables true streaming without buffering.
-    
-    This function implements a two-phase streaming protocol with edge-case handling for
-    delimiters split across chunks:
-    
-    PHASE 1 - TEXT STREAMING:
-    - Reads chunks from raw_stream and yields them immediately as type: "text" SSE messages
-    - No character-level buffering - entire chunks are sent as single deltas
-    - Maintains a look-back buffer to detect delimiters split across chunk boundaries
-    - Continues until the ---METADATA--- delimiter is found
-    
-    PHASE 2 - METADATA:
-    - Stops streaming text deltas
-    - Buffers remaining chunks (which contain JSON metadata)
-    - Parses the JSON and sends one final SSE message with type: "metadata"
-    
-    Edge Case Handling:
-    - If delimiter is split across chunks (e.g., "---META" in chunk 1, "DATA---" in chunk 2),
-      the look-back buffer ensures it's detected.
-    - Text held in the look-back buffer is only yielded once the delimiter is confirmed
-      not to be present.
-    
-    Args:
-        raw_stream: Raw text chunks from Gemini (streaming iterator)
-        text_field: Unused (kept for compatibility, metadata now comes from the stream format)
-    """
-    DELIMITER = "---METADATA---"
-    DELIMITER_LEN = len(DELIMITER)  # 14
-    LOOKBACK_SIZE = DELIMITER_LEN - 1  # 13
-    
+
+async def stream_agent_sse_events(event_stream: AsyncIterator[dict | str]) -> AsyncIterator[str]:
+    """Stream agent text and structured tool events as SSE frames, splitting ---METADATA--- safely."""
+    delimiter_len = len(METADATA_DELIMITER)
+    lookback_size = delimiter_len - 1
+
     metadata_buffer = ""
     found_delimiter = False
-    pending_text = ""  # Text held back in case delimiter spans chunks
-    
+    pending_text = ""
+
     try:
-        for chunk in raw_stream:
-            if not chunk:
+        async for item in event_stream:
+            if item == "[DONE]":
+                if pending_text and not found_delimiter:
+                    yield f"data: {json.dumps({'delta': pending_text, 'type': 'text'})}\n\n"
+                if metadata_buffer.strip():
+                    try:
+                        metadata_obj = json.loads(metadata_buffer.strip())
+                        yield f"data: {json.dumps({'type': 'metadata', **metadata_obj})}\n\n"
+                    except json.JSONDecodeError:
+                        pass
+                yield "data: [DONE]\n\n"
+                break
+
+            if not isinstance(item, dict):
                 continue
-            
-            chunk_str = str(chunk)
-            
+
+            if item.get("type") != "text":
+                yield f"data: {json.dumps(item)}\n\n"
+                continue
+
+            chunk_str = str(item.get("delta", ""))
             if not found_delimiter:
-                # PHASE 1: Combine pending text with current chunk to search for delimiter
                 search_space = pending_text + chunk_str
-                delimiter_index = search_space.find(DELIMITER)
-                
+                delimiter_index = search_space.find(METADATA_DELIMITER)
+
                 if delimiter_index == -1:
-                    # Delimiter not found - yield confirmed text, buffer potential end
-                    if len(search_space) > LOOKBACK_SIZE:
-                        # We have enough text to be confident it's not part of a delimiter
-                        text_to_yield = search_space[:-LOOKBACK_SIZE]
+                    if len(search_space) > lookback_size:
+                        text_to_yield = search_space[:-lookback_size]
                         if text_to_yield:
                             yield f"data: {json.dumps({'delta': text_to_yield, 'type': 'text'})}\n\n"
-                        # Keep the last LOOKBACK_SIZE chars in case delimiter starts there
-                        pending_text = search_space[-LOOKBACK_SIZE:]
+                        pending_text = search_space[-lookback_size:]
                     else:
-                        # search_space is small, hold it all pending
                         pending_text = search_space
                 else:
-                    # Delimiter found! Yield text before it and switch to metadata phase
                     text_before_delimiter = search_space[:delimiter_index]
                     if text_before_delimiter:
                         yield f"data: {json.dumps({'delta': text_before_delimiter, 'type': 'text'})}\n\n"
-                    
-                    # Start buffering metadata (everything after the delimiter)
-                    metadata_buffer = search_space[delimiter_index + DELIMITER_LEN:].lstrip('\n')
+                    metadata_buffer = search_space[delimiter_index + delimiter_len:].lstrip("\n")
                     found_delimiter = True
                     pending_text = ""
             else:
-                # PHASE 2: Accumulate metadata chunks
                 metadata_buffer += chunk_str
-        
-        # After stream ends, process metadata
-        if metadata_buffer.strip():
-            try:
-                # Parse the JSON metadata line
-                metadata_obj = json.loads(metadata_buffer.strip())
-                # Send metadata as a single SSE message
-                metadata_message = {"type": "metadata", **metadata_obj}
-                yield f"data: {json.dumps(metadata_message)}\n\n"
-            except json.JSONDecodeError:
-                # Log but don't fail - malformed JSON is non-fatal
-                pass
-    
-    finally:
-        # Send completion marker
+    except Exception as e:
+        logger.error(f"SSE generator failed: {e}")
+        yield f"data: {json.dumps({'type': 'error', 'message': 'AI stream interrupted. Please try again.'})}\n\n"
         yield "data: [DONE]\n\n"
 
 

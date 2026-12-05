@@ -1,16 +1,14 @@
-from pathlib import Path
 from google.adk import Agent
-from app.services.llm_service import MODEL_NAME
+from app.agents.loader import load_agent_instruction
+from app.core.config import get_settings
 
-# Load instructions from instructions.md in the same directory
-instructions_path = Path(__file__).resolve().parent / "instructions.md"
-with open(instructions_path, "r", encoding="utf-8") as f:
-    kitchen_assistant_instruction = f.read()
+kitchen_assistant_instruction = load_agent_instruction(__file__)
 
-def get_kitchen_assistant_agent(model: str = MODEL_NAME) -> Agent:
+
+def get_kitchen_assistant_agent(model: str | None = None) -> Agent:
     return Agent(
         name="kitchen_assistant_agent",
         description="Specialist for general kitchen assistance, ingredient substitutions, general culinary advice, and recipe health audits.",
-        model=model,
+        model=model or get_settings().gemini_model,
         instruction=kitchen_assistant_instruction,
     )

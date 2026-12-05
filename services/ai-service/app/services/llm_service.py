@@ -13,7 +13,7 @@ from app.core.config import get_settings
 from app.core.logger import get_logger
 from app.schemas.ingredient import IngredientSchema
 from app.schemas.recipe import ImageRecipeExtractionSchema, RecipeSchema
-from app.schemas.router import HealthScoreResponse
+from app.schemas.requests import HealthScoreResponse
 from app.utils.helpers import strip_markdown_json_fences
 
 settings = get_settings()

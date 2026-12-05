@@ -1,20 +1,18 @@
-from pathlib import Path
 from google.adk import Agent
-from app.services.llm_service import MODEL_NAME
+from app.agents.loader import load_agent_instruction
 from app.agents.tools import add_to_shopping_list, add_recipe_to_shopping_list
+from app.core.config import get_settings
 
-# Load instructions from instructions.md in the same directory
-instructions_path = Path(__file__).resolve().parent / "instructions.md"
-with open(instructions_path, "r", encoding="utf-8") as f:
-    shopping_list_instruction = f.read()
+shopping_list_instruction = load_agent_instruction(__file__)
 
-def get_shopping_list_specialist_agent(model: str = MODEL_NAME, tools: list = None) -> Agent:
+
+def get_shopping_list_specialist_agent(model: str | None = None, tools: list | None = None) -> Agent:
     if tools is None:
         tools = [add_to_shopping_list, add_recipe_to_shopping_list]
     return Agent(
         name="shopping_list_specialist_agent",
         description="Specialist for parsing ingredients and adding items or recipes to the user's shopping list.",
-        model=model,
+        model=model or get_settings().gemini_model,
         instruction=shopping_list_instruction,
-        tools=tools
+        tools=tools,
     )
