@@ -87,3 +87,12 @@ EasyBake is an AI-powered culinary companion platform consisting of a Flutter mo
    - Run `git add`, `git commit`, and `git push` as separate, simple prefix-matchable commands rather than chaining them with `;` or `&&` so user command approvals can be reused automatically.
 2. **Environment & Secrets**: Never hardcode or commit API keys, Supabase credentials, or `INTERNAL_APP_SECRET`. Each service loads its own `.env` file (`services/*/.env`), and Flutter receives secrets via `--dart-define`.
 3. **CI/CD Awareness**: Push to `main` in `services/<service-name>/**` triggers `.github/workflows/main_easybake-<service-name>.yml`. For Node services, CI enforces `npm run lint` (`--max-warnings=0`), `npm run test:unit`, and `npm run build` on Node 22.x before deploying. Always ensure lint and unit tests pass when touching Node services.
+4. **Industry-Standard Architecture & Design**: Always follow clean, industry-standard architecture and separation of concerns across all services and apps:
+   - **Node/Express services (`recipe-service`, `chat-service`)**: Follow **Route → Controller → Service**:
+     - `src/routes/`: Path definitions, route-level middlewares, and controller bindings only.
+     - `src/controllers/`: Thin HTTP handlers (request parsing/validation, calling services, mapping responses/errors).
+     - `src/services/`: Business logic, orchestration, external API calls, and database interactions.
+     - `src/lib/`: Initialized third-party SDK/DB singletons and cross-cutting infrastructure (`prismaClient`, `supabaseClient`, `logger`).
+     - `src/utils/`: Stateless helpers and shared error types (`AppError`).
+   - **Python/FastAPI (`ai-service`)**: Keep routers/endpoints thin, with agent orchestration, prompts, tools, and schemas cleanly separated into their dedicated modules.
+   - **Flutter (`easy_bake_mobile`)**: Maintain clean separation between presentation widgets/screens, Riverpod state/providers, data repositories/API clients, and domain models.
