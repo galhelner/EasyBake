@@ -104,17 +104,6 @@ def stream_json_text_field(raw_stream: Iterator[str], text_field: str = "answer"
         yield "data: [DONE]\n\n"
 
 
-def sse_json_generator(raw_stream: Iterator[str]) -> Iterator[str]:
-    """Legacy SSE generator for non-structured responses (fallback)."""
-    try:
-        for chunk in raw_stream:
-            if chunk:
-                json_obj = json.dumps({"delta": chunk, "type": "text"})
-                yield f"data: {json_obj}\n\n"
-    finally:
-        yield "data: [DONE]\n\n"
-
-
 def streaming_response(stream: object) -> StreamingResponse:
     return StreamingResponse(
         stream,
@@ -139,18 +128,6 @@ def http_exception_from_error(error: Exception) -> HTTPException:
         )
 
     return HTTPException(status_code=500, detail=error_message)
-
-
-def build_specialist_prompt(prompt: str, recipe_context: str | None) -> str:
-    if not recipe_context:
-        return prompt
-
-    return (
-        "Current recipe context:\n"
-        f"{recipe_context}\n\n"
-        "User prompt:\n"
-        f"{prompt}"
-    )
 
 
 def strip_markdown_json_fences(raw_text: str) -> str:

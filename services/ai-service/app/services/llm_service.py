@@ -1,7 +1,5 @@
 import asyncio
 import json
-import os
-from collections.abc import Iterator
 from functools import lru_cache
 from pathlib import Path
 from typing import TypeVar
@@ -11,46 +9,36 @@ from google.genai import types
 from google.genai.errors import APIError
 from pydantic import BaseModel, TypeAdapter
 
+from app.core.config import get_settings
 from app.core.logger import get_logger
 from app.schemas.ingredient import IngredientSchema
 from app.schemas.recipe import ImageRecipeExtractionSchema, RecipeSchema
-from app.schemas.router import (
-    AssistantResponse,
-    HealthScoreResponse,
-    HealthAuditResponse,
-    RouterRequest,
-    RouterResponse,
-    SearchFiltersResponse,
-    ShoppingListResponse,
-)
+from app.schemas.router import HealthScoreResponse
 from app.utils.helpers import strip_markdown_json_fences
 
-MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite")
-FALLBACK_MODEL_NAME = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.1-flash-lite")
-EMBEDDING_DIM = int(os.getenv("GEMINI_EMBEDDING_DIM", "768"))
-INSTRUCTIONS_DIR = Path(__file__).resolve().parents[1] / "instructions"
-logger = get_logger()
+settings = get_settings()
+MODEL_NAME = settings.gemini_model
+FALLBACK_MODEL_NAME = settings.gemini_fallback_model
+EMBEDDING_DIM = settings.gemini_embedding_dim
 
-client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+INSTRUCTIONS_DIR = Path(__file__).resolve().parents[1] / "instructions"
+RECIPE_CREATOR_INSTRUCTION_PATH = (
+    Path(__file__).resolve().parents[1] / "agents" / "recipe_specialist" / "recipe_creator.md"
+)
+logger = get_logger()
 
 SchemaT = TypeVar("SchemaT", bound=BaseModel)
 IngredientListAdapter = TypeAdapter(list[IngredientSchema])
-ALLOWED_INTENTS_BY_CONTEXT: dict[str, set[str]] = {
-    "home": {"CREATE_RECIPE", "SEARCH_RECIPES", "GENERAL_CHAT", "ADD_TO_SHOPPING_LIST"},
-    "recipe_detail": {"ASSISTANT_HELP", "HEALTH_AUDIT", "GENERAL_CHAT", "ADD_TO_SHOPPING_LIST"},
-}
+
+
+@lru_cache(maxsize=1)
+def get_genai_client() -> genai.Client:
+    return genai.Client(api_key=get_settings().gemini_api_key)
 
 
 @lru_cache(maxsize=None)
 def _load_instruction(filename: str) -> str:
     return (INSTRUCTIONS_DIR / filename).read_text(encoding="utf-8")
-
-
-def _load_instruction_safe(filename: str) -> str:
-    try:
-        return _load_instruction(filename)
-    except FileNotFoundError:
-        return ""
 
 
 def is_fallback_worthy_error(error: Exception) -> bool:
@@ -73,22 +61,27 @@ def _generate_content_with_fallback(
     *,
     contents: object,
     config: types.GenerateContentConfig,
-    model: str = MODEL_NAME,
+    model: str | None = None,
 ):
+    cfg = get_settings()
+    primary_model = model or cfg.gemini_model
+    fallback_model = cfg.gemini_fallback_model
+    client = get_genai_client()
+
     try:
         return client.models.generate_content(
-            model=model,
+            model=primary_model,
             contents=contents,
             config=config,
         )
     except Exception as error:
-        if not FALLBACK_MODEL_NAME or FALLBACK_MODEL_NAME == model or not is_fallback_worthy_error(error):
+        if not fallback_model or fallback_model == primary_model or not is_fallback_worthy_error(error):
             raise
         logger.warning(
-            f"Primary model '{model}' failed ({error}); falling back to '{FALLBACK_MODEL_NAME}'."
+            f"Primary model '{primary_model}' failed ({error}); falling back to '{fallback_model}'."
         )
         return client.models.generate_content(
-            model=FALLBACK_MODEL_NAME,
+            model=fallback_model,
             contents=contents,
             config=config,
         )
@@ -133,11 +126,14 @@ def _extract_embedding_values(response: object) -> list[float]:
 
 
 def _generate_embedding_sync(text: str) -> list[float]:
+    dim = get_settings().gemini_embedding_dim
+    client = get_genai_client()
+
     try:
         response = client.models.embed_content(
             model="gemini-embedding-001",
             contents=text,
-            config=types.EmbedContentConfig(output_dimensionality=EMBEDDING_DIM),
+            config=types.EmbedContentConfig(output_dimensionality=dim),
         )
     except TypeError:
         # Backward compatibility for older SDK variants that do not expose embed config.
@@ -148,97 +144,15 @@ def _generate_embedding_sync(text: str) -> list[float]:
 
     values = _extract_embedding_values(response)
 
-    if len(values) == EMBEDDING_DIM:
+    if len(values) == dim:
         return values
 
-    if len(values) > EMBEDDING_DIM:
-        return values[:EMBEDDING_DIM]
+    if len(values) > dim:
+        return values[:dim]
 
     raise ValueError(
-        f"Gemini returned {len(values)} embedding dimensions, expected at least {EMBEDDING_DIM}"
+        f"Gemini returned {len(values)} embedding dimensions, expected at least {dim}"
     )
-
-
-def _open_stream(model: str, prompt: str, config: types.GenerateContentConfig):
-    return client.models.generate_content_stream(
-        model=model,
-        contents=prompt,
-        config=config,
-    )
-
-
-def stream_generate_content(prompt: str, instruction_file: str) -> Iterator[str]:
-    config = types.GenerateContentConfig(
-        system_instruction=_load_instruction(instruction_file),
-    )
-
-    try:
-        stream = _open_stream(MODEL_NAME, prompt, config)
-    except Exception as error:
-        if not FALLBACK_MODEL_NAME or FALLBACK_MODEL_NAME == MODEL_NAME or not is_fallback_worthy_error(error):
-            raise
-        logger.warning(
-            f"Primary model '{MODEL_NAME}' stream failed ({error}); falling back to '{FALLBACK_MODEL_NAME}'."
-        )
-        stream = _open_stream(FALLBACK_MODEL_NAME, prompt, config)
-
-    def _raw_chunk_iterator() -> Iterator[str]:
-        for chunk in stream:
-            chunk_text = getattr(chunk, "text", None)
-            if not isinstance(chunk_text, str):
-                continue
-
-            if not chunk_text:
-                continue
-
-            yield chunk_text
-
-    return _raw_chunk_iterator()
-
-
-def _format_router_input(request: RouterRequest) -> str:
-    recipe_context = (
-        f"recipe_context:\n{request.recipe_context}\n"
-        if request.recipe_context
-        else ""
-    )
-    return (
-        f"page_context: {request.page_context}\n"
-        f"{recipe_context}"
-        f"prompt: {request.prompt}"
-    )
-
-
-def _truncate_prompt(prompt: str, max_chars: int = 180) -> str:
-    normalized = " ".join(prompt.split())
-    if len(normalized) <= max_chars:
-        return normalized
-    return f"{normalized[:max_chars]}..."
-
-
-def _enforce_context_intent_policy(
-    request: RouterRequest,
-    response: RouterResponse,
-) -> RouterResponse:
-    allowed_intents = ALLOWED_INTENTS_BY_CONTEXT.get(request.page_context, set())
-    if response.intent in allowed_intents:
-        return response
-
-    # Safety fallback: keep routing inside allowed capabilities for this page.
-    return RouterResponse(intent="GENERAL_CHAT", confidence=min(response.confidence, 0.45))
-
-
-async def classify_intent(request: RouterRequest) -> RouterResponse:
-    response = await asyncio.to_thread(
-        _generate_structured_content,
-        _format_router_input(request),
-        _load_instruction_safe("router.md"),
-        RouterResponse,
-    )
-    return _enforce_context_intent_policy(request, response)
-
-
-RECIPE_CREATOR_INSTRUCTION_PATH = Path(__file__).resolve().parents[1] / "agents" / "recipe_specialist" / "recipe_creator.md"
 
 
 async def generate_recipe(prompt: str) -> RecipeSchema:
@@ -283,47 +197,6 @@ async def generate_recipe_from_image(
         _generate_recipe_from_image_sync,
         image_bytes,
         mime_type,
-    )
-
-
-async def generate_assistant_response(prompt: str) -> AssistantResponse:
-    return await asyncio.to_thread(
-        _generate_structured_content,
-        prompt,
-        _load_instruction_safe("assistant_specialist.md"),
-        AssistantResponse,
-    )
-
-
-async def generate_health_audit(prompt: str) -> HealthAuditResponse:
-    return await asyncio.to_thread(
-        _generate_structured_content,
-        prompt,
-        _load_instruction_safe("health_specialist.md"),
-        HealthAuditResponse,
-    )
-
-
-async def parse_search_filters(prompt: str) -> SearchFiltersResponse:
-    return await asyncio.to_thread(
-        _generate_structured_content,
-        prompt,
-        _load_instruction_safe("search_specialist.md"),
-        SearchFiltersResponse,
-    )
-
-
-async def parse_shopping_list(prompt: str, recipe_context: str | None = None) -> ShoppingListResponse:
-    contents = (
-        f"recipe_context:\n{recipe_context}\n\nprompt: {prompt}"
-        if recipe_context
-        else f"prompt: {prompt}"
-    )
-    return await asyncio.to_thread(
-        _generate_structured_content,
-        contents,
-        _load_instruction_safe("shopping_list_specialist.md"),
-        ShoppingListResponse,
     )
 
 

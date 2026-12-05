@@ -9,7 +9,6 @@ from app.core.logger import get_logger
 from app.schemas.ingredient import IngredientSchema
 from app.schemas.recipe import RecipeSchema
 from app.schemas.router import (
-    MessageRequest,
     ImageRecipeRequest,
     EmbeddingRequest,
     EmbeddingResponse,
@@ -21,14 +20,11 @@ from app.services.llm_service import (
     generate_ingredients_archive,
     generate_embedding,
     generate_recipe_from_image,
-    stream_generate_content,
 )
 from app.services.agent_service import agent_service
 from app.utils.helpers import (
     streaming_response,
-    stream_json_text_field,
     http_exception_from_error,
-    build_specialist_prompt,
 )
 
 
@@ -148,20 +144,6 @@ async def generate_recipe_from_image_endpoint(payload: ImageRecipeRequest):
         return image_recipe.recipe
     except HTTPException:
         raise
-    except Exception as e:
-        raise http_exception_from_error(e)
-
-
-@router.post("/stream-assistant")
-async def stream_assistant_endpoint(payload: MessageRequest):
-    logger.info("Received request for: /api/stream-assistant")
-    try:
-        raw_stream = stream_generate_content(
-            build_specialist_prompt(payload.prompt, payload.recipe_context),
-            "assistant_specialist.md",
-        )
-        # Extract answer text and stream it, then send metadata
-        return streaming_response(stream_json_text_field(raw_stream, text_field="answer"))
     except Exception as e:
         raise http_exception_from_error(e)
 

@@ -11,10 +11,12 @@ from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from app.agents.root_router.agent import get_root_router_agent
 from app.agents.tools import auth_token_var, stream_queue_var, recipe_id_var
+from app.core.config import get_settings
 from app.core.logger import get_logger
-from app.services.llm_service import FALLBACK_MODEL_NAME, is_fallback_worthy_error
+from app.services.llm_service import is_fallback_worthy_error
 
 logger = get_logger()
+FALLBACK_MODEL_NAME = get_settings().gemini_fallback_model
 
 
 class ModelFallbackPlugin(BasePlugin):

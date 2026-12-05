@@ -1,8 +1,8 @@
-import os
 import httpx
 import contextvars
 from pydantic import BaseModel
 from typing import Optional
+from app.core.config import get_settings
 from app.services.llm_service import generate_recipe, generate_embedding
 
 
@@ -11,8 +11,14 @@ auth_token_var = contextvars.ContextVar("auth_token", default=None)
 stream_queue_var = contextvars.ContextVar("stream_queue", default=None)
 recipe_id_var = contextvars.ContextVar("recipe_id", default=None)
 
-INTERNAL_APP_SECRET = os.getenv("INTERNAL_APP_SECRET", "x-easybake-secret")
-RECIPE_SERVICE_URL = os.getenv("RECIPE_SERVICE_URL", "http://localhost:4000").rstrip("/")
+
+def _get_callback_config() -> tuple[str, dict[str, str]]:
+    settings = get_settings()
+    headers = {"X-App-Secret": settings.require_internal_app_secret()}
+    auth_token = auth_token_var.get()
+    if auth_token:
+        headers["Authorization"] = auth_token
+    return settings.recipe_service_url, headers
 
 # ----------------------------------------------------------------------
 # Callback Tools
@@ -27,20 +33,14 @@ async def search_user_recipes(query: str) -> dict:
     Args:
         query: The search keywords or filter terms to search for.
     """
-    auth_token = auth_token_var.get()
-    headers = {
-        "X-App-Secret": INTERNAL_APP_SECRET,
-    }
-    if auth_token:
-        headers["Authorization"] = auth_token
-        
     try:
+        recipe_service_url, headers = _get_callback_config()
         # Pre-calculate search vector embedding locally in Python to avoid circular loopback calls
         vector = await generate_embedding(query)
-        
+
         async with httpx.AsyncClient() as client:
             response = await client.post(
-                f"{RECIPE_SERVICE_URL}/chat/internal/recipes/search",
+                f"{recipe_service_url}/chat/internal/recipes/search",
                 json={"embedding": vector},
                 headers=headers,
                 timeout=30.0
@@ -65,21 +65,15 @@ async def add_to_shopping_list(items: list[ShoppingListItemInput]) -> dict:
         items: A list of dict items, where each dict has keys 'name' (string, required)
                and 'amount' (string, optional, e.g. "2 cups" or "100g").
     """
-    auth_token = auth_token_var.get()
-    headers = {
-        "X-App-Secret": INTERNAL_APP_SECRET,
-    }
-    if auth_token:
-        headers["Authorization"] = auth_token
-        
     try:
+        recipe_service_url, headers = _get_callback_config()
         serialized_items = [
             item.model_dump() if hasattr(item, "model_dump") else item 
             for item in items
         ]
         async with httpx.AsyncClient() as client:
             response = await client.post(
-                f"{RECIPE_SERVICE_URL}/chat/internal/shopping-list/add",
+                f"{recipe_service_url}/chat/internal/shopping-list/add",
                 json={"items": serialized_items},
                 headers=headers,
                 timeout=30.0
@@ -107,19 +101,13 @@ async def add_recipe_to_shopping_list(recipe_name: str) -> dict:
                      "the current recipe", pass the title of the recipe context if available,
                      or pass empty string.
     """
-    auth_token = auth_token_var.get()
     recipe_id = recipe_id_var.get()
-    
-    headers = {
-        "X-App-Secret": INTERNAL_APP_SECRET,
-    }
-    if auth_token:
-        headers["Authorization"] = auth_token
-        
+
     try:
+        recipe_service_url, headers = _get_callback_config()
         async with httpx.AsyncClient() as client:
             response = await client.post(
-                f"{RECIPE_SERVICE_URL}/chat/internal/shopping-list/add-recipe",
+                f"{recipe_service_url}/chat/internal/shopping-list/add-recipe",
                 json={"recipeName": recipe_name, "recipeId": recipe_id},
                 headers=headers,
                 timeout=30.0
