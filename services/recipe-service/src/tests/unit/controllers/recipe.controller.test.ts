@@ -87,7 +87,7 @@ async function loadRecipeControllerModule(): Promise<RecipeModuleLoad> {
 		},
 	}));
 
-	jest.doMock('../../../services/prismaClient', () => ({
+	jest.doMock('../../../lib/prismaClient', () => ({
 		__esModule: true,
 		default: {
 			user: {
@@ -111,13 +111,13 @@ async function loadRecipeControllerModule(): Promise<RecipeModuleLoad> {
 		},
 	}));
 
-	jest.doMock('../../../services/storageService', () => ({
+	jest.doMock('../../../services/storage.service', () => ({
 		DEFAULT_RECIPE_IMAGE_URL: 'https://example.com/default-recipe.jpg',
 		uploadImage: mockUploadImage,
 		deleteImageByPublicUrl: mockDeleteImageByPublicUrl,
 	}));
 
-	jest.doMock('../../../services/logger', () => ({
+	jest.doMock('../../../lib/logger', () => ({
 		__esModule: true,
 		default: {
 			info: mockLoggerInfo,

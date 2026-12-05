@@ -58,7 +58,7 @@ async function loadStorageModule(options?: {
 
 	jest.spyOn(Date, 'now').mockReturnValue(1712000000000);
 
-	const { uploadImage } = await import('../../../services/storageService');
+	const { uploadImage } = await import('../../../services/storage.service');
 
 	return {
 		uploadImage,
@@ -189,7 +189,7 @@ describe('storageService uploadImage', () => {
 			randomUUID: jest.fn(() => 'fixed-uuid'),
 		}));
 
-		const { uploadImage } = await import('../../../services/storageService');
+		const { uploadImage } = await import('../../../services/storage.service');
 
 		await expect(
 			uploadImage({

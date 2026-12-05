@@ -60,7 +60,7 @@ async function loadLoggerModule(options?: {
 		},
 	}));
 
-	const { default: logger } = await import('../../../services/logger');
+	const { default: logger } = await import('../../../lib/logger');
 
 	return {
 		logger,

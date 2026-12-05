@@ -58,11 +58,11 @@ async function loadAuthControllerModule(): Promise<AuthModuleLoad> {
 	const mockLoggerInfo = jest.fn();
 	const mockLoggerError = jest.fn();
 
-	jest.doMock('../../../services/supabaseClient', () => ({
+	jest.doMock('../../../lib/supabaseClient', () => ({
 		getSupabaseClient: mockGetSupabaseClient,
 	}));
 
-	jest.doMock('../../../services/prismaClient', () => ({
+	jest.doMock('../../../lib/prismaClient', () => ({
 		__esModule: true,
 		default: {
 			user: {
@@ -72,7 +72,7 @@ async function loadAuthControllerModule(): Promise<AuthModuleLoad> {
 		},
 	}));
 
-	jest.doMock('../../../services/logger', () => ({
+	jest.doMock('../../../lib/logger', () => ({
 		__esModule: true,
 		default: {
 			info: mockLoggerInfo,

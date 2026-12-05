@@ -1,5 +1,5 @@
 import { NextFunction, Request, Response } from 'express';
-import { getSupabaseClient } from '../services/supabaseClient';
+import { getSupabaseClient } from '../lib/supabaseClient';
 
 export interface AuthenticatedRequest extends Request {
   user?: {

@@ -38,11 +38,11 @@ async function loadAuthMiddlewareModule(options?: {
 		},
 	}));
 
-	jest.doMock('../../../services/supabaseClient', () => ({
+	jest.doMock('../../../lib/supabaseClient', () => ({
 		getSupabaseClient: mockGetSupabaseClient,
 	}));
 
-	const controller = (await import('../../../middleware/authMiddleware')) as AuthMiddlewareModule;
+	const controller = (await import('../../../middlewares/auth.middleware')) as AuthMiddlewareModule;
 
 	return {
 		controller,
@@ -120,7 +120,7 @@ describe('authMiddleware', () => {
 	it('returns 500 when Supabase client throws', async () => {
 		jest.resetModules();
 
-		jest.doMock('../../../services/supabaseClient', () => ({
+		jest.doMock('../../../lib/supabaseClient', () => ({
 			getSupabaseClient: jest.fn(() => ({
 				auth: {
 					getUser: jest.fn(async () => {
@@ -130,7 +130,7 @@ describe('authMiddleware', () => {
 			})),
 		}));
 
-		const controller = (await import('../../../middleware/authMiddleware')) as AuthMiddlewareModule;
+		const controller = (await import('../../../middlewares/auth.middleware')) as AuthMiddlewareModule;
 		const req = { headers: { authorization: 'Bearer valid-token' } };
 		const res = createMockResponse();
 		const next = jest.fn();

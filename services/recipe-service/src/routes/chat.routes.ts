@@ -7,7 +7,7 @@ import {
   internalAddToShoppingList,
   internalAddRecipeToShoppingList,
 } from '../controllers/chat.controller';
-import { authMiddleware } from '../middleware/authMiddleware';
+import { authMiddleware } from '../middlewares/auth.middleware';
 
 const router = Router();
 
@@ -21,4 +21,4 @@ router.post('/internal/recipes/search', internalSearchRecipes);
 router.post('/internal/shopping-list/add', internalAddToShoppingList);
 router.post('/internal/shopping-list/add-recipe', internalAddRecipeToShoppingList);
 
-export default router;
+export default router;

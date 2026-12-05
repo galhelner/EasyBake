@@ -1,7 +1,7 @@
 import 'dotenv/config';
-import logger from '../services/logger';
-import prisma from '../services/prismaClient';
-import { loadIngredientsArchive } from '../services/ingredientArchiveService';
+import logger from '../lib/logger';
+import prisma from '../lib/prismaClient';
+import { loadIngredientsArchive } from '../services/ingredientArchive.service';
 
 const run = async (): Promise<void> => {
   try {

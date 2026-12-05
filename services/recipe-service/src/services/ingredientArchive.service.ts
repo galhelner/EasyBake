@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { z } from 'zod';
-import prisma from './prismaClient';
-import logger from './logger';
+import prisma from '../lib/prismaClient';
+import logger from '../lib/logger';
 
 const ingredientSchema = z.object({
   name: z.string().min(1),

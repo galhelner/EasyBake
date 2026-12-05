@@ -63,7 +63,7 @@ async function loadChatControllerModule(): Promise<ChatModuleLoad> {
 		},
 	}));
 
-	jest.doMock('../../../services/prismaClient', () => ({
+	jest.doMock('../../../lib/prismaClient', () => ({
 		__esModule: true,
 		default: {
 			user: {
@@ -82,7 +82,7 @@ async function loadChatControllerModule(): Promise<ChatModuleLoad> {
 		},
 	}));
 
-	jest.doMock('../../../services/logger', () => ({
+	jest.doMock('../../../lib/logger', () => ({
 		__esModule: true,
 		default: {
 			info: mockLoggerInfo,

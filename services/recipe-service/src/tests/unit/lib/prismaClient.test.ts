@@ -39,7 +39,7 @@ async function loadPrismaClientModule(databaseUrl?: string): Promise<PrismaLoadR
 		PrismaClient: mockPrismaClientCtor,
 	}));
 
-	const { default: prisma } = await import('../../../services/prismaClient');
+	const { default: prisma } = await import('../../../lib/prismaClient');
 
 	return {
 		prisma,
@@ -60,7 +60,7 @@ describe('prismaClient service', () => {
 		jest.resetModules();
 		delete process.env.DATABASE_URL;
 
-		await expect(import('../../../services/prismaClient')).rejects.toThrow(
+		await expect(import('../../../lib/prismaClient')).rejects.toThrow(
 			'DATABASE_URL is not defined in environment variables'
 		);
 	});

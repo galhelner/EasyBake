@@ -1,15 +1,18 @@
 import dotenv from 'dotenv';
 dotenv.config();
-import express, { Application, NextFunction, Request, Response } from 'express';
+import express, { Application } from 'express';
 import { json } from 'express';
 import { rm } from 'fs/promises';
 import { resolve } from 'path';
+import cors from 'cors';
 import authRouter from './routes/auth.routes';
 import chatRouter from './routes/chat.routes';
 import recipeRouter from './routes/recipe.routes';
 import shoppingListRouter from './routes/shoppingList.routes';
-import logger from './services/logger';
-import cors from 'cors';
+import logger from './lib/logger';
+import { requestLogger } from './middlewares/requestLogger.middleware';
+import { enforceInternalAppSecret } from './middlewares/internalSecret.middleware';
+import { errorHandler } from './middlewares/errorHandler.middleware';
 
 const app: Application = express();
 const port = process.env.PORT || 4000;
@@ -21,43 +24,7 @@ app.use(cors({
 }));
 
 app.use(json());
-
-app.use((req, res, next) => {
-  if (req.path === '/health') {
-    next();
-    return;
-  }
-
-  const startedAt = Date.now();
-
-  res.on('finish', () => {
-    const durationMs = Date.now() - startedAt;
-    const message = `${req.method} ${req.originalUrl} ${res.statusCode} in ${durationMs}ms`;
-    if (res.statusCode >= 500) {
-      logger.error(message);
-    } else if (res.statusCode >= 400) {
-      logger.warn(message);
-    } else {
-      logger.info(message);
-    }
-  });
-
-  next();
-});
-
-// Security layer: require an internal shared secret from the mobile app.
-const enforceInternalAppSecret = (req: Request, res: Response, next: NextFunction): void => {
-  const expectedSecret = process.env.INTERNAL_APP_SECRET;
-  const receivedSecret = req.header('X-App-Secret');
-
-  if (!expectedSecret || receivedSecret !== expectedSecret) {
-    logger.warn(`Unauthorized request rejected: ${req.method} ${req.originalUrl}`);
-    res.status(401).json({ error: 'Unauthorized' });
-    return;
-  }
-
-  next();
-};
+app.use(requestLogger);
 
 app.get('/health', (_req, res) => {
   res.status(200).json({ status: 'ok', service: 'recipe-service' });
@@ -70,13 +37,14 @@ app.use('/chat', chatRouter);
 app.use('/recipes', recipeRouter);
 app.use('/shopping-list', shoppingListRouter);
 
+app.use(errorHandler);
+
 const cleanupTmpFolder = async (): Promise<void> => {
   const tmpPath = resolve('tmp');
   try {
     await rm(tmpPath, { recursive: true, force: true });
     logger.info(`Cleaned up temporary folder: ${tmpPath}`);
   } catch (error) {
-     
     console.warn(`Failed to clean up temporary folder: ${error}`);
   }
 };
@@ -93,4 +61,3 @@ app.listen(Number(port), "0.0.0.0", () => {
 
 process.on('SIGTERM', () => handleShutdown('SIGTERM'));
 process.on('SIGINT', () => handleShutdown('SIGINT'));
-

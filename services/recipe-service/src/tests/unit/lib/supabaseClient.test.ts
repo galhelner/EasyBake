@@ -29,7 +29,7 @@ async function loadSupabaseClientModule(options?: {
 		createClient: mockCreateClient,
 	}));
 
-	const { getSupabaseClient } = await import('../../../services/supabaseClient');
+	const { getSupabaseClient } = await import('../../../lib/supabaseClient');
 
 	return {
 		getSupabaseClient,

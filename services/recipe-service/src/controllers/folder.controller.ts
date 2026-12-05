@@ -1,23 +1,8 @@
-import { Response } from 'express';
+import { NextFunction, Response } from 'express';
 import { z } from 'zod';
-import prisma from '../services/prismaClient';
-import { AuthenticatedRequest } from '../middleware/authMiddleware';
-
-const ensureUser = async (authId: string) => {
-  const existingUser = await prisma.user.findUnique({
-    where: { authId },
-    select: { id: true },
-  });
-
-  if (existingUser) {
-    return existingUser;
-  }
-
-  return prisma.user.create({
-    data: { authId },
-    select: { id: true },
-  });
-};
+import { AuthenticatedRequest } from '../middlewares/auth.middleware';
+import { forwardError } from '../middlewares/errorHandler.middleware';
+import * as folderService from '../services/folder.service';
 
 const createFolderSchema = z.object({
   name: z.string().trim().min(1),
@@ -29,7 +14,7 @@ const updateFolderSchema = z.object({
   parentId: z.string().uuid().optional().nullable(),
 });
 
-export const createFolder = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+export const createFolder = async (req: AuthenticatedRequest, res: Response, next?: NextFunction): Promise<void> => {
   try {
     if (!req.user?.id) {
       res.status(401).json({ error: 'Unauthorized' });
@@ -42,56 +27,33 @@ export const createFolder = async (req: AuthenticatedRequest, res: Response): Pr
       return;
     }
 
-    const user = await ensureUser(req.user.id);
-    const { name, parentId } = parsed.data;
-
-    if (parentId) {
-      const parentFolder = await prisma.folder.findFirst({
-        where: { id: parentId, userId: user.id },
-      });
-      if (!parentFolder) {
-        res.status(404).json({ error: 'Parent folder not found' });
-        return;
-      }
-    }
-
-    const folder = await prisma.folder.create({
-      data: {
-        name,
-        userId: user.id,
-        parentId: parentId || null,
-      },
+    const folder = await folderService.createFolder({
+      authId: req.user.id,
+      name: parsed.data.name,
+      parentId: parsed.data.parentId,
     });
 
     res.status(201).json(folder);
   } catch (error) {
-    console.error('Error creating folder', error);
-    res.status(500).json({ error: 'Failed to create folder' });
+    forwardError(error, req, res, next, 'Failed to create folder');
   }
 };
 
-export const getFolders = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+export const getFolders = async (req: AuthenticatedRequest, res: Response, next?: NextFunction): Promise<void> => {
   try {
     if (!req.user?.id) {
       res.status(401).json({ error: 'Unauthorized' });
       return;
     }
 
-    const user = await ensureUser(req.user.id);
-
-    const folders = await prisma.folder.findMany({
-      where: { userId: user.id },
-      orderBy: { name: 'asc' },
-    });
-
+    const folders = await folderService.getFolders(req.user.id);
     res.json(folders);
   } catch (error) {
-    console.error('Error fetching folders', error);
-    res.status(500).json({ error: 'Failed to fetch folders' });
+    forwardError(error, req, res, next, 'Failed to fetch folders');
   }
 };
 
-export const updateFolder = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+export const updateFolder = async (req: AuthenticatedRequest, res: Response, next?: NextFunction): Promise<void> => {
   try {
     if (!req.user?.id) {
       res.status(401).json({ error: 'Unauthorized' });
@@ -105,79 +67,20 @@ export const updateFolder = async (req: AuthenticatedRequest, res: Response): Pr
     }
 
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-    const user = await ensureUser(req.user.id);
-
-    const folder = await prisma.folder.findFirst({
-      where: { id, userId: user.id },
-    });
-
-    if (!folder) {
-      res.status(404).json({ error: 'Folder not found' });
-      return;
-    }
-
-    const { name, parentId } = parsed.data;
-
-    if (parentId !== undefined) {
-      if (parentId === folder.id) {
-        res.status(400).json({ error: 'Cannot set parent to itself' });
-        return;
-      }
-
-      if (parentId) {
-        const parentFolder = await prisma.folder.findFirst({
-          where: { id: parentId, userId: user.id },
-        });
-        if (!parentFolder) {
-          res.status(404).json({ error: 'Parent folder not found' });
-          return;
-        }
-
-        let currentParentId: string | null = parentId;
-        while (currentParentId) {
-          const parentObj: { parentId: string | null } | null = await prisma.folder.findUnique({
-            where: { id: currentParentId },
-            select: { parentId: true },
-          });
-          if (!parentObj) break;
-          if (parentObj.parentId === folder.id) {
-            res.status(400).json({ error: 'Cannot move folder to its own descendant' });
-            return;
-          }
-          currentParentId = parentObj.parentId;
-        }
-      }
-    }
-
-    const updated = await prisma.folder.update({
-      where: { id: folder.id },
-      data: {
-        ...(name !== undefined ? { name } : {}),
-        ...(parentId !== undefined ? { parentId: parentId || null } : {}),
-      },
+    const updated = await folderService.updateFolder({
+      authId: req.user.id,
+      id,
+      name: parsed.data.name,
+      parentId: parsed.data.parentId,
     });
 
     res.json(updated);
   } catch (error) {
-    console.error('Error updating folder', error);
-    res.status(500).json({ error: 'Failed to update folder' });
+    forwardError(error, req, res, next, 'Failed to update folder');
   }
 };
 
-const getDescendantFolderIds = async (folderId: string): Promise<string[]> => {
-  const children = await prisma.folder.findMany({
-    where: { parentId: folderId },
-    select: { id: true },
-  });
-  let ids = children.map((c) => c.id);
-  for (const child of children) {
-    const childIds = await getDescendantFolderIds(child.id);
-    ids = ids.concat(childIds);
-  }
-  return ids;
-};
-
-export const deleteFolder = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+export const deleteFolder = async (req: AuthenticatedRequest, res: Response, next?: NextFunction): Promise<void> => {
   try {
     if (!req.user?.id) {
       res.status(401).json({ error: 'Unauthorized' });
@@ -187,46 +90,9 @@ export const deleteFolder = async (req: AuthenticatedRequest, res: Response): Pr
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
     const purge = req.query.purge === 'true';
 
-    const user = await ensureUser(req.user.id);
-
-    const folder = await prisma.folder.findFirst({
-      where: { id, userId: user.id },
-    });
-
-    if (!folder) {
-      res.status(404).json({ error: 'Folder not found' });
-      return;
-    }
-
-    if (purge) {
-      const allFolderIds = [folder.id, ...(await getDescendantFolderIds(folder.id))];
-
-      await prisma.recipe.deleteMany({
-        where: { folderId: { in: allFolderIds } },
-      });
-
-      await prisma.folder.delete({
-        where: { id: folder.id },
-      });
-    } else {
-      await prisma.recipe.updateMany({
-        where: { folderId: folder.id },
-        data: { folderId: folder.parentId },
-      });
-
-      await prisma.folder.updateMany({
-        where: { parentId: folder.id },
-        data: { parentId: folder.parentId },
-      });
-
-      await prisma.folder.delete({
-        where: { id: folder.id },
-      });
-    }
-
+    await folderService.deleteFolder(req.user.id, id, purge);
     res.status(204).send();
   } catch (error) {
-    console.error('Error deleting folder', error);
-    res.status(500).json({ error: 'Failed to delete folder' });
+    forwardError(error, req, res, next, 'Failed to delete folder');
   }
 };
