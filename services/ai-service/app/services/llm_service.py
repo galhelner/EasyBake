@@ -1,5 +1,6 @@
 import asyncio
 import json
+import time
 from functools import lru_cache
 from pathlib import Path
 from typing import TypeVar
@@ -26,6 +27,8 @@ RECIPE_CREATOR_INSTRUCTION_PATH = (
     Path(__file__).resolve().parents[1] / "agents" / "recipe_specialist" / "recipe_creator.md"
 )
 logger = get_logger()
+FALLBACK_COOLDOWN_SECONDS = 180.0
+_model_unavailable_until: dict[str, float] = {}
 
 SchemaT = TypeVar("SchemaT", bound=BaseModel)
 IngredientListAdapter = TypeAdapter(list[IngredientSchema])
@@ -57,6 +60,26 @@ def is_fallback_worthy_error(error: Exception) -> bool:
     return any(token in message for token in ("503", "UNAVAILABLE", "429", "RESOURCE_EXHAUSTED"))
 
 
+def mark_model_unavailable(
+    model_name: str,
+    cooldown_seconds: float = FALLBACK_COOLDOWN_SECONDS,
+) -> None:
+    """Record a transient failure cooldown for a primary model."""
+    if model_name:
+        _model_unavailable_until[model_name] = time.monotonic() + cooldown_seconds
+
+
+def get_effective_model(primary_model: str, fallback_model: str | None) -> str:
+    """Return fallback_model while primary_model is in cooldown, otherwise primary_model."""
+    if (
+        fallback_model
+        and fallback_model != primary_model
+        and time.monotonic() < _model_unavailable_until.get(primary_model, 0.0)
+    ):
+        return fallback_model
+    return primary_model
+
+
 def _generate_content_with_fallback(
     *,
     contents: object,
@@ -66,19 +89,25 @@ def _generate_content_with_fallback(
     cfg = get_settings()
     primary_model = model or cfg.gemini_model
     fallback_model = cfg.gemini_fallback_model
+    active_model = get_effective_model(primary_model, fallback_model)
     client = get_genai_client()
 
     try:
         return client.models.generate_content(
-            model=primary_model,
+            model=active_model,
             contents=contents,
             config=config,
         )
     except Exception as error:
-        if not fallback_model or fallback_model == primary_model or not is_fallback_worthy_error(error):
+        if (
+            not fallback_model
+            or active_model == fallback_model
+            or not is_fallback_worthy_error(error)
+        ):
             raise
+        mark_model_unavailable(primary_model)
         logger.warning(
-            f"Primary model '{primary_model}' failed ({error}); falling back to '{fallback_model}'."
+            f"Primary model '{active_model}' failed ({error}); falling back to '{fallback_model}'."
         )
         return client.models.generate_content(
             model=fallback_model,

@@ -59,3 +59,15 @@ async def test_emits_error_frame_when_stream_raises():
 
     assert any(isinstance(e, dict) and e.get("type") == "error" for e in events)
     assert events[-1] == "[DONE]"
+
+
+async def test_emits_sse_keepalive_comment_frames():
+    frames = await _collect_sse([
+        {"type": "keepalive"},
+        {"type": "text", "delta": "Hello"},
+        "[DONE]",
+    ])
+
+    assert frames[0] == ": keepalive\n\n"
+    events = _parse_frames(frames[1:])
+    assert events == [{"delta": "Hello", "type": "text"}, "[DONE]"]

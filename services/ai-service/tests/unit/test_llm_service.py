@@ -41,3 +41,17 @@ async def test_calculate_health_score_clamps_to_0_100(monkeypatch):
 
     score = await llm_service.calculate_health_score("Salad", ["lettuce"], ["toss"])
     assert score == 100
+
+
+def test_sticky_model_fallback_cooldown(monkeypatch):
+    llm_service._model_unavailable_until.clear()
+    now = 1000.0
+    monkeypatch.setattr(llm_service.time, "monotonic", lambda: now)
+
+    assert llm_service.get_effective_model("primary-model", "fallback-model") == "primary-model"
+
+    llm_service.mark_model_unavailable("primary-model", cooldown_seconds=60.0)
+    assert llm_service.get_effective_model("primary-model", "fallback-model") == "fallback-model"
+
+    now = 1061.0
+    assert llm_service.get_effective_model("primary-model", "fallback-model") == "primary-model"

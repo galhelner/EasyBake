@@ -42,6 +42,10 @@ async def stream_agent_sse_events(event_stream: AsyncIterator[dict | str]) -> As
             if not isinstance(item, dict):
                 continue
 
+            if item.get("type") == "keepalive":
+                yield ": keepalive\n\n"
+                continue
+
             if item.get("type") != "text":
                 yield f"data: {json.dumps(item)}\n\n"
                 continue

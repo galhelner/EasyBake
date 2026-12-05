@@ -14,10 +14,15 @@ from app.agents.root_router.agent import get_root_router_agent
 from app.agents.tools import auth_token_var, stream_queue_var, recipe_id_var
 from app.core.config import get_settings
 from app.core.logger import get_logger
-from app.services.llm_service import is_fallback_worthy_error
+from app.services.llm_service import (
+    get_effective_model,
+    is_fallback_worthy_error,
+    mark_model_unavailable,
+)
 
 logger = get_logger()
 FALLBACK_MODEL_NAME = get_settings().gemini_fallback_model
+STREAM_KEEPALIVE_INTERVAL_SECONDS = 10.0
 
 
 class ModelFallbackPlugin(BasePlugin):
@@ -26,6 +31,23 @@ class ModelFallbackPlugin(BasePlugin):
     def __init__(self, fallback_model: str = FALLBACK_MODEL_NAME):
         super().__init__(name="model_fallback_plugin")
         self.fallback_model = fallback_model
+
+    async def before_model_callback(
+        self,
+        *,
+        callback_context: CallbackContext,
+        llm_request: LlmRequest,
+    ) -> Optional[LlmResponse]:
+        if not self.fallback_model or not llm_request.model:
+            return None
+
+        effective_model = get_effective_model(llm_request.model, self.fallback_model)
+        if effective_model != llm_request.model:
+            logger.info(
+                f"Using sticky fallback model '{effective_model}' instead of '{llm_request.model}'."
+            )
+            llm_request.model = effective_model
+        return None
 
     async def on_model_error_callback(
         self,
@@ -41,6 +63,8 @@ class ModelFallbackPlugin(BasePlugin):
         ):
             return None
 
+        if llm_request.model:
+            mark_model_unavailable(llm_request.model)
         logger.warning(
             f"ADK model '{llm_request.model}' failed ({error}); falling back to '{self.fallback_model}'."
         )
@@ -168,7 +192,14 @@ class AgentService:
         asyncio.create_task(run_agent())
 
         while True:
-            item = await queue.get()
+            try:
+                item = await asyncio.wait_for(
+                    queue.get(),
+                    timeout=STREAM_KEEPALIVE_INTERVAL_SECONDS,
+                )
+            except asyncio.TimeoutError:
+                yield {"type": "keepalive"}
+                continue
             yield item
             if item == "[DONE]":
                 break
