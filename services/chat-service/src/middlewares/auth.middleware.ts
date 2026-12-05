@@ -1,26 +1,8 @@
+import { NextFunction, Request, Response } from 'express';
 import { Socket } from 'socket.io';
-import { createClient } from '@supabase/supabase-js';
-import logger from '../services/logger';
-import getPrismaClient from '../services/prismaClient';
-
-const supabaseUrl = process.env.SUPABASE_URL || '';
-const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || '';
-
-let supabase: ReturnType<typeof createClient> | null = null;
-
-const getSupabaseClient = () => {
-  if (supabase) {
-    return supabase;
-  }
-
-  if (!supabaseUrl || !supabaseAnonKey) {
-    logger.error('Supabase environment variables not configured');
-    throw new Error('SUPABASE_URL and SUPABASE_ANON_KEY are required');
-  }
-
-  supabase = createClient(supabaseUrl, supabaseAnonKey);
-  return supabase;
-};
+import logger from '../lib/logger';
+import getPrismaClient from '../lib/prismaClient';
+import { getSupabaseClient } from '../lib/supabaseClient';
 
 export interface AuthenticatedSocket extends Socket {
   userId?: string;
@@ -30,6 +12,10 @@ export interface AuthenticatedSocket extends Socket {
 export interface AuthenticatedUser {
   userId: string;
   userEmail: string;
+}
+
+export interface AuthenticatedRequest extends Request {
+  user?: AuthenticatedUser;
 }
 
 export const authenticateToken = async (token: string): Promise<AuthenticatedUser | null> => {
@@ -42,7 +28,7 @@ export const authenticateToken = async (token: string): Promise<AuthenticatedUse
     const { data, error } = await client.auth.getUser(token);
 
     if (error || !data.user) {
-      logger.warn(`Token authentication failed`);
+      logger.warn('Token authentication failed');
       return null;
     }
 
@@ -64,6 +50,26 @@ export const authenticateToken = async (token: string): Promise<AuthenticatedUse
     logger.error('Token authentication error', error);
     return null;
   }
+};
+
+export const requireAuth = async (
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  const authHeader = req.header('authorization') || req.header('Authorization');
+  const token = authHeader?.startsWith('Bearer ')
+    ? authHeader.slice('Bearer '.length).trim()
+    : '';
+
+  const authenticatedUser = await authenticateToken(token);
+  if (!authenticatedUser) {
+    res.status(401).json({ message: 'Unauthorized' });
+    return;
+  }
+
+  req.user = authenticatedUser;
+  next();
 };
 
 export const verifySocketAuth = async (socket: AuthenticatedSocket): Promise<boolean> => {

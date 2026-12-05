@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { saveMessage, getRecentMessages, userExists } from '../../../services/chatService';
-import getPrismaClient from '../../../services/prismaClient';
+import { saveMessage, getRecentMessages, userExists } from '../../../services/chat.service';
+import getPrismaClient from '../../../lib/prismaClient';
 
-jest.mock('../../../services/prismaClient');
-jest.mock('../../../services/logger');
+jest.mock('../../../lib/prismaClient');
+jest.mock('../../../lib/logger');
 
-describe('chatService', () => {
+describe('chat.service', () => {
   const mockPrisma = {
     communityChatMessage: {
       create: jest.fn<(...args: unknown[]) => Promise<unknown>>(),

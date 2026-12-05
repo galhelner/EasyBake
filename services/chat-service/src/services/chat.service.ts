@@ -1,5 +1,5 @@
-import getPrismaClient from './prismaClient';
-import logger from './logger';
+import getPrismaClient from '../lib/prismaClient';
+import logger from '../lib/logger';
 
 const AI_CHEF_USER_ID = 'ai-chef';
 const AI_CHEF_AUTH_ID = 'system:ai-chef';
@@ -15,7 +15,7 @@ export interface ChatMessage {
   content: string;
   messageType: string;
   recipeId: string | null;
-  metadata?: any;
+  metadata?: unknown;
   createdAt: Date;
 }
 
@@ -23,7 +23,7 @@ interface SaveMessageInput {
   content: string;
   messageType?: string;
   recipeId?: string | null;
-  metadata?: any;
+  metadata?: unknown;
 }
 
 export const saveMessage = async (
@@ -67,7 +67,7 @@ export const saveMessage = async (
         content: input.content,
         messageType,
         recipeId: messageType === 'recipe' ? input.recipeId ?? null : null,
-        metadata: input.metadata ?? null
+        metadata: (input.metadata ?? null) as never
       },
       include: {
         user: {
@@ -164,7 +164,7 @@ export const userExists = async (userId: string): Promise<boolean> => {
 
 export interface AssistantReplyResult {
   textReply?: string;
-  recipe?: any;
+  recipe?: { title?: string; [key: string]: unknown };
 }
 
 export const generateAssistantReply = async (
@@ -183,7 +183,6 @@ export const generateAssistantReply = async (
   );
 
   try {
-    // Get last 10 messages from community chat as history context for the agent
     let history: { role: string; content: string }[] = [];
     try {
       const recentMessages = await getRecentMessages(10);
@@ -215,7 +214,7 @@ export const generateAssistantReply = async (
 
     const text = await response.text();
     let accumulatedText = '';
-    let createdRecipe: any = null;
+    let createdRecipe: AssistantReplyResult['recipe'] = undefined;
 
     for (const block of text.split(/\n\n+/)) {
       const trimmedBlock = block.trim();
@@ -242,7 +241,7 @@ export const generateAssistantReply = async (
 
     return {
       textReply: accumulatedText.trim() || undefined,
-      recipe: createdRecipe || undefined,
+      recipe: createdRecipe,
     };
   } catch (error) {
     if ((error as Error).name === 'AbortError') {

@@ -17,7 +17,6 @@ const getPrismaClient = (): PrismaClient => {
   }
 
   try {
-    // Parse the database URL
     const url = new URL(databaseUrl);
 
     const pool = new Pool({
