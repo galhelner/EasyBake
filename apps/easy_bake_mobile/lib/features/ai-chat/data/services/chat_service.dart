@@ -99,8 +99,8 @@ class ChatService {
   final Dio _dio;
   static const _chatConnectTimeout = Duration(seconds: 15);
   static const _chatSendTimeout = Duration(seconds: 15);
-  static const _chatReceiveTimeout = Duration(seconds: 30);
-  static const _chatStreamInactivityTimeout = Duration(seconds: 30);
+  static const _chatReceiveTimeout = Duration(seconds: 90);
+  static const _chatStreamInactivityTimeout = Duration(seconds: 90);
 
   Stream<ChatEvent> sendPrompt({
     required String prompt,
