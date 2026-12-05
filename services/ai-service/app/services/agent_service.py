@@ -6,6 +6,7 @@ from google.adk.agents.callback_context import CallbackContext
 from google.adk.models.google_llm import Gemini
 from google.adk.models.llm_request import LlmRequest
 from google.adk.models.llm_response import LlmResponse
+from google.adk.apps import App
 from google.adk.plugins import BasePlugin
 from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
@@ -55,11 +56,14 @@ class AgentService:
         # InMemory session store and runner
         self.sessions = InMemorySessionService()
         plugins = [ModelFallbackPlugin(FALLBACK_MODEL_NAME)] if FALLBACK_MODEL_NAME else []
-        self.runner = Runner(
-            agent=get_root_router_agent(),
-            session_service=self.sessions,
-            app_name="EasyBake",
+        adk_app = App(
+            name="EasyBake",
+            root_agent=get_root_router_agent(),
             plugins=plugins,
+        )
+        self.runner = Runner(
+            app=adk_app,
+            session_service=self.sessions,
         )
 
     async def chat_stream(
