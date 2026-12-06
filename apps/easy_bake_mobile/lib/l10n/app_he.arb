@@ -1325,5 +1325,46 @@
         "type": "int"
       }
     }
+  },
+  "recipeOfTheDayTitle": "מתכון היום",
+  "@recipeOfTheDayTitle": {
+    "description": "Title for the Recipe of the Day section on the home dashboard."
+  },
+  "recipeOfTheDayChefBadge": "הבחירה של השף פייר",
+  "@recipeOfTheDayChefBadge": {
+    "description": "Badge label on the Recipe of the Day card."
+  },
+  "recipeOfTheDayViewButton": "צפה במתכון",
+  "@recipeOfTheDayViewButton": {
+    "description": "Button label to view the Recipe of the Day details."
+  },
+  "recipeOfTheDaySaveButton": "שמור מתכון",
+  "@recipeOfTheDaySaveButton": {
+    "description": "Button label to save the Recipe of the Day to a folder."
+  },
+  "recipeOfTheDaySavedButton": "נשמר",
+  "@recipeOfTheDaySavedButton": {
+    "description": "Button label shown after the Recipe of the Day has already been saved."
+  },
+  "recipeOfTheDaySaveFolderTitle": "שמור בתיקייה",
+  "@recipeOfTheDaySaveFolderTitle": {
+    "description": "Dialog title when choosing a folder to save the Recipe of the Day."
+  },
+  "recipeOfTheDayRootFolderOption": "המתכונים שלי (ללא תיקייה)",
+  "@recipeOfTheDayRootFolderOption": {
+    "description": "Option to save the recipe to the root My Recipes list without a folder."
+  },
+  "recipeOfTheDaySavedSuccess": "המתכון \"{title}\" נשמר למתכונים שלך!",
+  "@recipeOfTheDaySavedSuccess": {
+    "description": "Confirmation message shown after saving the Recipe of the Day.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeOfTheDayUnavailable": "לא ניתן לטעון את מתכון היום. משוך למטה לרענון.",
+  "@recipeOfTheDayUnavailable": {
+    "description": "Fallback message when Recipe of the Day fails to load."
   }
 }

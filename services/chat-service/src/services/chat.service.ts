@@ -48,14 +48,14 @@ export const saveMessage = async (
         id: AI_CHEF_USER_ID,
         authId: AI_CHEF_AUTH_ID,
         email: 'ai-chef@easybake.local',
-        fullName: 'AI Chef',
-        displayName: 'AI Chef'
+        fullName: 'Chef Pierre',
+        displayName: 'Chef Pierre'
       },
       update: {
         authId: AI_CHEF_AUTH_ID,
         email: 'ai-chef@easybake.local',
-        fullName: 'AI Chef',
-        displayName: 'AI Chef'
+        fullName: 'Chef Pierre',
+        displayName: 'Chef Pierre'
       }
     });
   }
@@ -166,6 +166,44 @@ export interface AssistantReplyResult {
   textReply?: string;
   recipe?: { title?: string; [key: string]: unknown };
 }
+
+export interface RecipeOfTheDayBroadcastInput {
+  date: string;
+  pierreMessage: string;
+  pierreMessageHe?: string;
+  recipe: {
+    title: string;
+    [key: string]: unknown;
+  };
+  recipeHe?: {
+    title: string;
+    [key: string]: unknown;
+  };
+}
+
+export const saveRecipeOfTheDayMessages = async (
+  input: RecipeOfTheDayBroadcastInput,
+): Promise<{ textMessage: ChatMessage; recipeMessage: ChatMessage }> => {
+  const textMessage = await saveMessage(AI_CHEF_USER_ID, {
+    content: input.pierreMessage,
+    messageType: 'ai-assistant',
+    metadata: {
+      recipeOfTheDayDate: input.date,
+      ...(input.pierreMessageHe ? { pierreMessageHe: input.pierreMessageHe } : {}),
+    },
+  });
+
+  const recipeMessage = await saveMessage(AI_CHEF_USER_ID, {
+    content: input.recipe.title || 'Recipe of the Day',
+    messageType: 'recipePreview',
+    metadata: {
+      ...input.recipe,
+      ...(input.recipeHe ? { he: input.recipeHe } : {}),
+    },
+  });
+
+  return { textMessage, recipeMessage };
+};
 
 export const generateAssistantReply = async (
   prompt: string,

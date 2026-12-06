@@ -124,5 +124,23 @@ model ChefChatMessage {
   @@index([recipeId])
 }
 
+model RecipeOfTheDay {
+  id                   String   @id @default(uuid())
+  date                 String   @unique
+  title                String
+  titleHe              String?
+  instructions         String[]
+  instructionsHe       String[] @default([])
+  healthScore          Int
+  imageUrl             String?  @default("https://cdmkszvzdkromgqzexec.supabase.co/storage/v1/object/public/recipe-images/default-recipe.jpg")
+  ingredients          Json
+  ingredientsHe        Json?
+  pierreMessage        String
+  pierreMessageHe      String?
+  communityBroadcasted Boolean  @default(false)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+}
+
 
 

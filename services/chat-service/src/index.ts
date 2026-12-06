@@ -8,6 +8,7 @@ import { errorHandler } from './middlewares/errorHandler.middleware';
 import { requestLogger } from './middlewares/requestLogger.middleware';
 import messagesRoutes from './routes/messages.routes';
 import { createProfileRouter } from './routes/profile.routes';
+import { createInternalRouter } from './routes/internal.routes';
 import { registerChatSocketHandlers } from './sockets/chat.socket';
 
 const app: Application = express();
@@ -30,6 +31,7 @@ app.get('/health', (_req, res) => {
 
 app.use('/messages', messagesRoutes);
 app.use('/profile', createProfileRouter(io));
+app.use('/internal', createInternalRouter(io));
 app.use(errorHandler);
 
 registerChatSocketHandlers(io);

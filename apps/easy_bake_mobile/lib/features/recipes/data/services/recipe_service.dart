@@ -27,6 +27,25 @@ class RecipeService {
     return RecipeModel.fromJson(response.data as Map<String, dynamic>);
   }
 
+  Future<RecipeModel> fetchRecipeOfTheDay({
+    String? lang,
+    CancelToken? cancelToken,
+  }) async {
+    final response = await _dio.get(
+      '/recipes/recipe-of-the-day',
+      queryParameters: {
+        if (lang != null && lang.isNotEmpty) 'lang': lang,
+      },
+      options: Options(
+        sendTimeout: _saveRequestTimeout,
+        receiveTimeout: _saveRequestTimeout,
+      ),
+      cancelToken: cancelToken,
+    );
+    final model = RecipeModel.fromJson(response.data as Map<String, dynamic>);
+    return model.copyWith(clearId: true);
+  }
+
   Future<RecipeModel> createRecipe(
     RecipeModel recipe, {
     bool reuseExistingHealthScore = false,

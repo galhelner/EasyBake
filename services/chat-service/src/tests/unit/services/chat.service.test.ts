@@ -164,14 +164,14 @@ describe('chat.service', () => {
           id: 'ai-chef',
           authId: 'system:ai-chef',
           email: 'ai-chef@easybake.local',
-          fullName: 'AI Chef',
-          displayName: 'AI Chef'
+          fullName: 'Chef Pierre',
+          displayName: 'Chef Pierre'
         },
         update: {
           authId: 'system:ai-chef',
           email: 'ai-chef@easybake.local',
-          fullName: 'AI Chef',
-          displayName: 'AI Chef'
+          fullName: 'Chef Pierre',
+          displayName: 'Chef Pierre'
         }
       });
 

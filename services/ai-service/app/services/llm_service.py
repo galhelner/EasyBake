@@ -44,6 +44,29 @@ def _load_instruction(filename: str) -> str:
     return (INSTRUCTIONS_DIR / filename).read_text(encoding="utf-8")
 
 
+def format_error_summary(error: Exception) -> str:
+    """Return a concise single-line summary of an exception without verbose multi-line payloads."""
+    target: Exception = error
+    last_attempt = getattr(error, "last_attempt", None)
+    if last_attempt is not None and hasattr(last_attempt, "exception"):
+        inner = last_attempt.exception()
+        if isinstance(inner, Exception):
+            target = inner
+
+    code = getattr(target, "code", None)
+    status = getattr(target, "status", None)
+    message = getattr(target, "message", None)
+
+    if code is not None or status or message:
+        parts = [str(part) for part in (code, status, message) if part]
+        summary = " - ".join(parts)
+    else:
+        summary = f"{type(target).__name__}: {target}"
+
+    single_line = " ".join(summary.split())
+    return single_line[:200] + ("..." if len(single_line) > 200 else "")
+
+
 def is_fallback_worthy_error(error: Exception) -> bool:
     """Return True when an error indicates transient model unavailability or rate limiting."""
     target: Exception = error
@@ -107,7 +130,8 @@ def _generate_content_with_fallback(
             raise
         mark_model_unavailable(primary_model)
         logger.warning(
-            f"Primary model '{active_model}' failed ({error}); falling back to '{fallback_model}'."
+            f"Primary model '{active_model}' failed ({format_error_summary(error)}); "
+            f"falling back to '{fallback_model}'."
         )
         return client.models.generate_content(
             model=fallback_model,
@@ -330,3 +354,70 @@ def _generate_ingredients_archive_sync() -> list[IngredientSchema]:
 
 async def generate_ingredients_archive() -> list[IngredientSchema]:
     return await asyncio.to_thread(_generate_ingredients_archive_sync)
+
+
+def _translate_recipe_to_hebrew_sync(recipe: RecipeSchema) -> RecipeSchema:
+    try:
+        translated = _generate_structured_content(
+            contents=json.dumps(recipe.model_dump(), ensure_ascii=False),
+            system_instruction=_load_instruction("recipe_translator.md"),
+            response_schema=RecipeSchema,
+        )
+        return translated.model_copy(update={"healthScore": recipe.healthScore})
+    except Exception as exc:
+        logger.warning(f"Failed to translate Recipe of the Day to Hebrew: {format_error_summary(exc)}")
+        return recipe
+
+
+def _generate_pierre_announcement_sync(recipe_title: str, date_str: str, language: str = "English") -> str:
+    try:
+        response = _generate_content_with_fallback(
+            contents=(
+                f"Date: {date_str}\n"
+                f"Today's Recipe of the Day is: {recipe_title}\n"
+                f"Language: {language}"
+            ),
+            config=types.GenerateContentConfig(
+                system_instruction=_load_instruction("pierre_announcement.md"),
+            ),
+        )
+        text = _extract_text_from_generative_response(response).strip()
+        if text:
+            return text
+    except Exception as exc:
+        logger.warning(
+            f"Failed to generate Pierre announcement ({language}) for {recipe_title}: "
+            f"{format_error_summary(exc)}"
+        )
+
+    if language.lower() == "hebrew":
+        return f"שלום אופים! מתכון היום הוא {recipe_title}. לחצו למטה כדי לצפות במתכון המלא או לשמור אותו אצלכם!"
+    return f"Bonjour bakers! Today's Recipe of the Day is {recipe_title}. Tap below to view the full recipe or save it to your collection!"
+
+
+async def generate_recipe_of_the_day(
+    date_str: str,
+    recent_titles: list[str] | None = None,
+) -> tuple[RecipeSchema, RecipeSchema, str, str]:
+    avoid_clause = ""
+    cleaned_titles = [t.strip() for t in (recent_titles or []) if t and t.strip()]
+    if cleaned_titles:
+        avoid_clause = f"\nDo NOT repeat or closely resemble any of these recent recipes: {', '.join(cleaned_titles)}.\n"
+
+    prompt = _load_instruction("recipe_of_the_day.md").format(
+        date_str=date_str,
+        avoid_clause=avoid_clause,
+    )
+
+    recipe_en = await generate_recipe(prompt)
+    recipe_he, pierre_message_en = await asyncio.gather(
+        asyncio.to_thread(_translate_recipe_to_hebrew_sync, recipe_en),
+        asyncio.to_thread(_generate_pierre_announcement_sync, recipe_en.title, date_str, "English"),
+    )
+    pierre_message_he = await asyncio.to_thread(
+        _generate_pierre_announcement_sync,
+        recipe_he.title,
+        date_str,
+        "Hebrew",
+    )
+    return recipe_en, recipe_he, pierre_message_en, pierre_message_he

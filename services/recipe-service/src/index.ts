@@ -13,6 +13,7 @@ import logger from './lib/logger';
 import { requestLogger } from './middlewares/requestLogger.middleware';
 import { enforceInternalAppSecret } from './middlewares/internalSecret.middleware';
 import { errorHandler } from './middlewares/errorHandler.middleware';
+import { startRecipeOfTheDayScheduler } from './services/recipeOfTheDay.service';
 
 const app: Application = express();
 const port = process.env.PORT || 4000;
@@ -57,6 +58,7 @@ const handleShutdown = async (signal: string): Promise<void> => {
 
 app.listen(Number(port), "0.0.0.0", () => {
   logger.info(`Recipe service listening on port ${port}`);
+  startRecipeOfTheDayScheduler();
 });
 
 process.on('SIGTERM', () => handleShutdown('SIGTERM'));

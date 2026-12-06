@@ -106,10 +106,14 @@ class _ShareCardHero extends StatelessWidget {
         trimmedUrl.startsWith('https://');
 
     final hasAuthor = recipeBy != null && recipeBy!.trim().isNotEmpty;
+    final trimmedAuthor = recipeBy?.trim() ?? '';
+    final normalizedAuthor = trimmedAuthor.toLowerCase();
     final authorText = hasAuthor
-        ? (recipeBy!.trim().toLowerCase() == 'ai chef'
+        ? (normalizedAuthor == 'ai chef'
             ? l10n.aiChefName
-            : recipeBy!.trim())
+            : normalizedAuthor == 'chef pierre'
+                ? l10n.aiChefPopupSubtitle
+                : trimmedAuthor)
         : null;
 
     return Column(

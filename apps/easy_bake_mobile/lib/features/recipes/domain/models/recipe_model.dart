@@ -157,4 +157,25 @@ class RecipeModel {
       if (recipeBy != null) 'recipeBy': recipeBy,
     };
   }
+
+  RecipeModel copyWith({
+    String? id,
+    bool clearId = false,
+    String? folderId,
+    bool clearFolderId = false,
+  }) {
+    return RecipeModel(
+      id: clearId ? null : (id ?? this.id),
+      title: title,
+      ingredients: ingredients,
+      ingredientIcons: ingredientIcons,
+      ingredientAmounts: ingredientAmounts,
+      instructions: instructions,
+      healthScore: healthScore,
+      imageUrl: imageUrl,
+      authorId: authorId,
+      folderId: clearFolderId ? null : (folderId ?? this.folderId),
+      recipeBy: recipeBy,
+    );
+  }
 }

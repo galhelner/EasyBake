@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/localization/app_locale_controller.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../data/services/recipe_service.dart';
 import '../../domain/models/recipe_model.dart';
@@ -173,6 +174,34 @@ class RecipesExpandedNotifier extends Notifier<bool> {
 }
 
 final recipesExpandedProvider = NotifierProvider<RecipesExpandedNotifier, bool>(RecipesExpandedNotifier.new);
+
+final recipeOfTheDayProvider = FutureProvider.autoDispose<RecipeModel>((ref) async {
+  final authState = ref.watch(authNotifierProvider);
+
+  if (!authState.isAuthenticated || authState.accessToken == null) {
+    throw Exception('Not authenticated - token is invalid or expired');
+  }
+
+  void onLocaleChanged() {
+    ref.invalidateSelf();
+  }
+
+  appLocaleNotifier.addListener(onLocaleChanged);
+  ref.onDispose(() => appLocaleNotifier.removeListener(onLocaleChanged));
+
+  final langCode =
+      appLocaleNotifier.value?.languageCode ??
+      WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+  final lang = langCode.toLowerCase().startsWith('he') ? 'he' : 'en';
+
+  final service = ref.read(recipeServiceProvider);
+  final cancelToken = CancelToken();
+  ref.onDispose(cancelToken.cancel);
+
+  return service
+      .fetchRecipeOfTheDay(lang: lang, cancelToken: cancelToken)
+      .timeout(const Duration(seconds: 60));
+});
 
 
 

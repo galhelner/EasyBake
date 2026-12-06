@@ -1092,4 +1092,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String dashboardShoppingProgressLabel(int checked, int total) {
     return '$checked of $total checked';
   }
+
+  @override
+  String get recipeOfTheDayTitle => 'Recipe of the Day';
+
+  @override
+  String get recipeOfTheDayChefBadge => 'Chef Pierre\'s Pick';
+
+  @override
+  String get recipeOfTheDayViewButton => 'View Recipe';
+
+  @override
+  String get recipeOfTheDaySaveButton => 'Save Recipe';
+
+  @override
+  String get recipeOfTheDaySavedButton => 'Saved';
+
+  @override
+  String get recipeOfTheDaySaveFolderTitle => 'Save to Folder';
+
+  @override
+  String get recipeOfTheDayRootFolderOption => 'My Recipes (No Folder)';
+
+  @override
+  String recipeOfTheDaySavedSuccess(String title) {
+    return 'Saved \"$title\" to your recipes!';
+  }
+
+  @override
+  String get recipeOfTheDayUnavailable =>
+      'Could not load today\'s recipe. Pull down to refresh.';
 }

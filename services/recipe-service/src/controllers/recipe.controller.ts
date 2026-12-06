@@ -6,6 +6,7 @@ import { AuthenticatedRequest } from '../middlewares/auth.middleware';
 import { forwardError } from '../middlewares/errorHandler.middleware';
 import logger from '../lib/logger';
 import * as recipeService from '../services/recipe.service';
+import * as recipeOfTheDayService from '../services/recipeOfTheDay.service';
 
 export type { IngredientDTO, IngredientSuggestionDTO, RecipeDTO } from '../services/recipe.service';
 
@@ -392,5 +393,23 @@ export const moveRecipe = async (
     res.json(updated);
   } catch (error) {
     forwardError(error, req, res, next, 'Failed to move recipe');
+  }
+};
+
+export const getRecipeOfTheDay = async (
+  req: AuthenticatedRequest,
+  res: Response,
+  next?: NextFunction,
+): Promise<void> => {
+  try {
+    const rawLang = typeof req.query.lang === 'string'
+      ? req.query.lang.trim().toLowerCase()
+      : (req.header('Accept-Language')?.trim().toLowerCase() ?? 'en');
+    const lang = rawLang.startsWith('he') ? 'he' : 'en';
+
+    const recipe = await recipeOfTheDayService.getOrGenerateRecipeOfTheDay(lang);
+    res.json(recipe);
+  } catch (error) {
+    forwardError(error, req, res, next, 'Failed to fetch recipe of the day');
   }
 };
