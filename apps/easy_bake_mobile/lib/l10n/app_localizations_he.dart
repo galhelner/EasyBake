@@ -1074,4 +1074,34 @@ class AppLocalizationsHe extends AppLocalizations {
   String dashboardShoppingProgressLabel(int checked, int total) {
     return '$checked מתוך $total סומנו';
   }
+
+  @override
+  String get recipeOfTheDayTitle => 'מתכון היום';
+
+  @override
+  String get recipeOfTheDayChefBadge => 'הבחירה של השף פייר';
+
+  @override
+  String get recipeOfTheDayViewButton => 'צפה במתכון';
+
+  @override
+  String get recipeOfTheDaySaveButton => 'שמור מתכון';
+
+  @override
+  String get recipeOfTheDaySavedButton => 'נשמר';
+
+  @override
+  String get recipeOfTheDaySaveFolderTitle => 'שמור בתיקייה';
+
+  @override
+  String get recipeOfTheDayRootFolderOption => 'המתכונים שלי (ללא תיקייה)';
+
+  @override
+  String recipeOfTheDaySavedSuccess(String title) {
+    return 'המתכון \"$title\" נשמר למתכונים שלך!';
+  }
+
+  @override
+  String get recipeOfTheDayUnavailable =>
+      'לא ניתן לטעון את מתכון היום. משוך למטה לרענון.';
 }

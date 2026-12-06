@@ -1325,5 +1325,46 @@
         "type": "int"
       }
     }
+  },
+  "recipeOfTheDayTitle": "Recipe of the Day",
+  "@recipeOfTheDayTitle": {
+    "description": "Title for the Recipe of the Day section on the home dashboard."
+  },
+  "recipeOfTheDayChefBadge": "Chef Pierre's Pick",
+  "@recipeOfTheDayChefBadge": {
+    "description": "Badge label on the Recipe of the Day card."
+  },
+  "recipeOfTheDayViewButton": "View Recipe",
+  "@recipeOfTheDayViewButton": {
+    "description": "Button label to view the Recipe of the Day details."
+  },
+  "recipeOfTheDaySaveButton": "Save Recipe",
+  "@recipeOfTheDaySaveButton": {
+    "description": "Button label to save the Recipe of the Day to a folder."
+  },
+  "recipeOfTheDaySavedButton": "Saved",
+  "@recipeOfTheDaySavedButton": {
+    "description": "Button label shown after the Recipe of the Day has already been saved."
+  },
+  "recipeOfTheDaySaveFolderTitle": "Save to Folder",
+  "@recipeOfTheDaySaveFolderTitle": {
+    "description": "Dialog title when choosing a folder to save the Recipe of the Day."
+  },
+  "recipeOfTheDayRootFolderOption": "My Recipes (No Folder)",
+  "@recipeOfTheDayRootFolderOption": {
+    "description": "Option to save the recipe to the root My Recipes list without a folder."
+  },
+  "recipeOfTheDaySavedSuccess": "Saved \"{title}\" to your recipes!",
+  "@recipeOfTheDaySavedSuccess": {
+    "description": "Confirmation message shown after saving the Recipe of the Day.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeOfTheDayUnavailable": "Could not load today's recipe. Pull down to refresh.",
+  "@recipeOfTheDayUnavailable": {
+    "description": "Fallback message when Recipe of the Day fails to load."
   }
 }

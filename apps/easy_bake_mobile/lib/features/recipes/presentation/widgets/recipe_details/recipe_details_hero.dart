@@ -101,13 +101,25 @@ class RecipeDetailsHero extends StatelessWidget {
         ),
         if (recipeBy != null && recipeBy!.trim().isNotEmpty) ...[
           const SizedBox(height: 6),
-          Text(
-            '${AppLocalizations.of(context)!.recipeAuthorLabel} ${recipeBy!.toLowerCase() == 'ai chef' ? AppLocalizations.of(context)!.aiChefName : recipeBy}',
-            style: const TextStyle(
-              color: Color(0xFF6E8298),
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-            ),
+          Builder(
+            builder: (context) {
+              final l10n = AppLocalizations.of(context)!;
+              final trimmedAuthor = recipeBy!.trim();
+              final normalizedAuthor = trimmedAuthor.toLowerCase();
+              final displayAuthor = normalizedAuthor == 'ai chef'
+                  ? l10n.aiChefName
+                  : normalizedAuthor == 'chef pierre'
+                      ? l10n.aiChefPopupSubtitle
+                      : trimmedAuthor;
+              return Text(
+                '${l10n.recipeAuthorLabel} $displayAuthor',
+                style: const TextStyle(
+                  color: Color(0xFF6E8298),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
+              );
+            },
           ),
         ],
       ],

@@ -1981,6 +1981,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{checked} of {total} checked'**
   String dashboardShoppingProgressLabel(int checked, int total);
+
+  /// Title for the Recipe of the Day section on the home dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipe of the Day'**
+  String get recipeOfTheDayTitle;
+
+  /// Badge label on the Recipe of the Day card.
+  ///
+  /// In en, this message translates to:
+  /// **'Chef Pierre\'s Pick'**
+  String get recipeOfTheDayChefBadge;
+
+  /// Button label to view the Recipe of the Day details.
+  ///
+  /// In en, this message translates to:
+  /// **'View Recipe'**
+  String get recipeOfTheDayViewButton;
+
+  /// Button label to save the Recipe of the Day to a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Recipe'**
+  String get recipeOfTheDaySaveButton;
+
+  /// Button label shown after the Recipe of the Day has already been saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get recipeOfTheDaySavedButton;
+
+  /// Dialog title when choosing a folder to save the Recipe of the Day.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to Folder'**
+  String get recipeOfTheDaySaveFolderTitle;
+
+  /// Option to save the recipe to the root My Recipes list without a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'My Recipes (No Folder)'**
+  String get recipeOfTheDayRootFolderOption;
+
+  /// Confirmation message shown after saving the Recipe of the Day.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved \"{title}\" to your recipes!'**
+  String recipeOfTheDaySavedSuccess(String title);
+
+  /// Fallback message when Recipe of the Day fails to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load today\'s recipe. Pull down to refresh.'**
+  String get recipeOfTheDayUnavailable;
 }
 
 class _AppLocalizationsDelegate

@@ -141,9 +141,11 @@ class MessageTile extends ConsumerWidget {
         ? Icons.person
         : (isAiAssistant ? Icons.smart_toy_rounded : Icons.groups);
     final avatarImageAsset = isAiAssistant ? 'assets/pierre_portrait.png' : null;
-    final senderName = (message.userFullName?.trim().isNotEmpty ?? false)
-        ? message.userFullName!.trim()
-        : (message.userEmail.isNotEmpty ? message.userEmail : 'Baker');
+    final senderName = isAiAssistant
+        ? AppLocalizations.of(context)!.aiChefPopupSubtitle
+        : ((message.userFullName?.trim().isNotEmpty ?? false)
+            ? message.userFullName!.trim()
+            : (message.userEmail.isNotEmpty ? message.userEmail : 'Baker'));
     final isTypingPlaceholder =
         isAiAssistant && message.isPending && message.content.trim().isEmpty;
     const avatarSlotWidth = 54.0;
@@ -233,22 +235,47 @@ class MessageTile extends ConsumerWidget {
                           )
                         else if (message.type == ChatMessageType.recipePreview &&
                             message.metadata != null)
-                          AiChefRecipePreview(
-                            recipeTitle: message.content,
-                            imageUrl: 'assets/default_recipe.jpg',
-                            recipePayload: message.metadata!,
-                            onViewRecipe: () {
-                              final data = Map<String, dynamic>.from(message.metadata!);
-                              data['recipeBy'] = 'AI Chef';
-                              final recipe = RecipeModel.fromJson(data);
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => RecipeDetailsPage(
-                                    initialRecipe: recipe,
-                                    showSaveButton: true,
-                                    popRouteAfterSaveAcknowledged: true,
-                                  ),
-                                ),
+                          Builder(
+                            builder: (context) {
+                              final isHebrew =
+                                  Localizations.localeOf(context).languageCode ==
+                                      'he';
+                              final rawMeta = message.metadata!;
+                              final localizedPayload =
+                                  isHebrew && rawMeta['he'] is Map
+                                      ? Map<String, dynamic>.from(
+                                          rawMeta['he'] as Map,
+                                        )
+                                      : Map<String, dynamic>.from(rawMeta);
+                              final localizedTitle =
+                                  (localizedPayload['title'] as String?)
+                                              ?.trim()
+                                              .isNotEmpty ??
+                                          false
+                                      ? localizedPayload['title'] as String
+                                      : message.content;
+
+                              return AiChefRecipePreview(
+                                recipeTitle: localizedTitle,
+                                imageUrl: 'assets/default_recipe.jpg',
+                                recipePayload: localizedPayload,
+                                onViewRecipe: () {
+                                  final data = Map<String, dynamic>.from(
+                                    localizedPayload,
+                                  );
+                                  data['recipeBy'] =
+                                      data['recipeBy'] ?? 'Chef Pierre';
+                                  final recipe = RecipeModel.fromJson(data);
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => RecipeDetailsPage(
+                                        initialRecipe: recipe,
+                                        showSaveButton: true,
+                                        popRouteAfterSaveAcknowledged: true,
+                                      ),
+                                    ),
+                                  );
+                                },
                               );
                             },
                           )
@@ -258,12 +285,27 @@ class MessageTile extends ConsumerWidget {
                             child: AiChefChatTypingDots(),
                           )
                         else if (isAiAssistant)
-                          FormattedMessageText(
-                            message.content,
-                            fontSize: 15,
-                            height: 1.4,
-                            color: const Color(0xFF111B26),
-                            highlightAiMention: true,
+                          Builder(
+                            builder: (context) {
+                              final isHebrew =
+                                  Localizations.localeOf(context).languageCode ==
+                                      'he';
+                              final heText =
+                                  message.metadata?['pierreMessageHe'];
+                              final displayContent =
+                                  isHebrew &&
+                                          heText is String &&
+                                          heText.trim().isNotEmpty
+                                      ? heText
+                                      : message.content;
+                              return FormattedMessageText(
+                                displayContent,
+                                fontSize: 15,
+                                height: 1.4,
+                                color: const Color(0xFF111B26),
+                                highlightAiMention: true,
+                              );
+                            },
                           )
                         else
                           Text.rich(
