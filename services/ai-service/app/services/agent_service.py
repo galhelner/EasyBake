@@ -15,6 +15,7 @@ from app.agents.tools import auth_token_var, stream_queue_var, recipe_id_var
 from app.core.config import get_settings
 from app.core.logger import get_logger
 from app.services.llm_service import (
+    format_error_summary,
     get_effective_model,
     is_fallback_worthy_error,
     mark_model_unavailable,
@@ -66,7 +67,8 @@ class ModelFallbackPlugin(BasePlugin):
         if llm_request.model:
             mark_model_unavailable(llm_request.model)
         logger.warning(
-            f"ADK model '{llm_request.model}' failed ({error}); falling back to '{self.fallback_model}'."
+            f"ADK model '{llm_request.model}' failed ({format_error_summary(error)}); "
+            f"falling back to '{self.fallback_model}'."
         )
         fallback_request = llm_request.model_copy(update={"model": self.fallback_model})
         fallback_llm = Gemini(model=self.fallback_model)

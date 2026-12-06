@@ -13,12 +13,15 @@ from app.schemas.requests import (
     EmbeddingResponse,
     HealthScoreRequest,
     HealthScoreResponse,
+    RecipeOfTheDayRequest,
+    RecipeOfTheDayResponse,
 )
 from app.services.llm_service import (
     calculate_health_score,
     generate_ingredients_archive,
     generate_embedding,
     generate_recipe_from_image,
+    generate_recipe_of_the_day,
 )
 from app.services.agent_service import agent_service
 from app.utils.helpers import (
@@ -106,5 +109,23 @@ async def generate_ingredients_endpoint():
 
     try:
         return await generate_ingredients_archive()
+    except Exception as e:
+        raise http_exception_from_error(e)
+
+
+@router.post("/recipe-of-the-day", response_model=RecipeOfTheDayResponse)
+async def recipe_of_the_day_endpoint(payload: RecipeOfTheDayRequest):
+    logger.info(f"Received request for: /api/recipe-of-the-day (date={payload.date})")
+    try:
+        recipe, recipe_he, pierre_message, pierre_message_he = await generate_recipe_of_the_day(
+            date_str=payload.date,
+            recent_titles=payload.recent_titles,
+        )
+        return RecipeOfTheDayResponse(
+            recipe=recipe,
+            recipe_he=recipe_he,
+            pierre_message=pierre_message,
+            pierre_message_he=pierre_message_he,
+        )
     except Exception as e:
         raise http_exception_from_error(e)
