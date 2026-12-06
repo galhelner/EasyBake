@@ -176,14 +176,6 @@ flowchart TD
 
 ## 🚧 Coming Soon
 
-### Kitchen Dashboard
-
-The current recipes home will be replaced by a kitchen dashboard that can navigate to recipes, pantry, shopping list, health auditor, and more.
-
-- 📚 Centralize the most important cooking workflows in one home screen.
-- 🧺 Surface pantry and shopping list actions faster.
-- 🩺 Make health and nutrition checks easier to access.
-
 ### Private Chat Rooms
 
 Create chat rooms with specific users for focused cooking discussions.
