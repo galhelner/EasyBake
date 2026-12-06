@@ -69,6 +69,12 @@ The app fully supports English (`en`, LTR) and Hebrew (`he`, RTL).
   - Primary Blues / Accents: `Color(0xFF8BB3D6)`, `Color(0xFF2E4E69)`, `Color(0xFF2F5D7E)`, `Color(0xFF315C84)`
   - Headings / Dark Text: `Color(0xFF0F3559)`, `Color(0xFF17324B)`
 - **8dp Grid & Material 3 Polish**: Use multiples of `8.0` (`8.0`, `16.0`, `24.0`, `32.0`) for padding/spacers (`SizedBox`), `BorderRadius.circular(16.0)` for cards, soft low-opacity `BoxShadow`s, and `Shimmer` / `Skeleton` widgets (`lib/core/widgets/skeleton.dart`) instead of raw spinners for content loading.
+- **Health Features & Healthy Mode Rule**:
+  - All health-related UI features (health score pills/badges, health statistics, etc.) **must** depend on `healthyModeEnabledProvider` (hidden when Healthy Mode is off).
+  - Always follow the established health color & label conventions:
+    - `score >= 70`: `Color(0xFF2E7D32)` (`l10n.healthyBadgeLabel`, `Icons.favorite`)
+    - `score >= 40`: `Color(0xFFF9A825)` (`l10n.averageBadgeLabel`, `Icons.warning_rounded`)
+    - `score < 40`: `Color(0xFFC62828)` (`l10n.unhealthyBadgeLabel`, `Icons.warning_rounded`)
 
 ---
 
