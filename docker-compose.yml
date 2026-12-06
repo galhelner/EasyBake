@@ -28,6 +28,7 @@ services:
     environment:
       PORT: 4000
       AI_SERVICE_URL: http://ai-service:8000/api
+      CHAT_SERVICE_URL: http://chat-service:4001
     depends_on:
       ai-service:
         condition: service_started

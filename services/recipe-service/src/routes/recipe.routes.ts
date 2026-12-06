@@ -6,6 +6,7 @@ import {
   createRecipe,
   deleteRecipe,
   getRecipeById,
+  getRecipeOfTheDay,
   getRecipes,
   searchIngredients,
   searchRecipes,
@@ -39,6 +40,7 @@ router.post('/', upload.single('image'), createRecipe);
 router.post('/create-from-image', upload.single('image'), createRecipeFromImage);
 router.post('/search', searchRecipes);
 router.get('/ingredients/search', searchIngredients);
+router.get('/recipe-of-the-day', getRecipeOfTheDay);
 router.get('/', getRecipes);
 router.put('/:id/move', moveRecipe);
 router.put('/:id', upload.single('image'), updateRecipe);
