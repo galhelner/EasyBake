@@ -21,20 +21,22 @@ class DashboardShoppingLoadingState extends StatelessWidget {
               borderRadius: BorderRadius.circular(12.0),
               border: Border.all(color: const Color(0xFFE1EAF4)),
             ),
-            child: const Row(
-              children: [
-                Skeleton(height: 20, width: 20, borderRadius: 6),
-                SizedBox(width: 12),
-                Expanded(
-                  child: Skeleton(
-                    height: 14,
-                    width: double.infinity,
-                    borderRadius: 6,
+            child: const SkeletonScope(
+              child: Row(
+                children: [
+                  Skeleton(height: 20, width: 20, borderRadius: 6),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Skeleton(
+                      height: 14,
+                      width: double.infinity,
+                      borderRadius: 6,
+                    ),
                   ),
-                ),
-                SizedBox(width: 16),
-                Skeleton(height: 18, width: 44, borderRadius: 9),
-              ],
+                  SizedBox(width: 16),
+                  Skeleton(height: 18, width: 44, borderRadius: 9),
+                ],
+              ),
             ),
           ),
           if (i != 2) const SizedBox(height: 8),

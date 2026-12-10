@@ -24,33 +24,35 @@ class DashboardRecipesLoadingState extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: const Color(0xFFE1EAF4)),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Skeleton(
-                  height: 96,
-                  width: double.infinity,
-                  borderRadius: 16,
-                ),
-                const SizedBox(height: 10),
-                const Skeleton(
-                  height: 14,
-                  width: 124,
-                  borderRadius: 4,
-                ),
-                const SizedBox(height: 8),
-                const Skeleton(
-                  height: 10,
-                  width: 86,
-                  borderRadius: 4,
-                ),
-                const Spacer(),
-                const Skeleton(
-                  height: 24,
-                  width: 66,
-                  borderRadius: 12,
-                ),
-              ],
+            child: const SkeletonScope(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Skeleton(
+                    height: 96,
+                    width: double.infinity,
+                    borderRadius: 16,
+                  ),
+                  SizedBox(height: 10),
+                  Skeleton(
+                    height: 14,
+                    width: 124,
+                    borderRadius: 4,
+                  ),
+                  SizedBox(height: 8),
+                  Skeleton(
+                    height: 10,
+                    width: 86,
+                    borderRadius: 4,
+                  ),
+                  Spacer(),
+                  Skeleton(
+                    height: 24,
+                    width: 66,
+                    borderRadius: 12,
+                  ),
+                ],
+              ),
             ),
           ),
         ),

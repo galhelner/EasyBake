@@ -60,23 +60,25 @@ class _RecipeOfTheDayLoadingState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Skeleton(height: 144, borderRadius: 14),
-        SizedBox(height: 12),
-        Skeleton(height: 20, width: 200, borderRadius: 6),
-        SizedBox(height: 8),
-        Skeleton(height: 14, width: 120, borderRadius: 6),
-        SizedBox(height: 14),
-        Row(
-          children: [
-            Expanded(child: Skeleton(height: 42, borderRadius: 12)),
-            SizedBox(width: 10),
-            Expanded(child: Skeleton(height: 42, borderRadius: 12)),
-          ],
-        ),
-      ],
+    return const SkeletonScope(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Skeleton(height: 144, borderRadius: 14),
+          SizedBox(height: 12),
+          Skeleton(height: 20, width: 200, borderRadius: 6),
+          SizedBox(height: 8),
+          Skeleton(height: 14, width: 120, borderRadius: 6),
+          SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(child: Skeleton(height: 42, borderRadius: 12)),
+              SizedBox(width: 10),
+              Expanded(child: Skeleton(height: 42, borderRadius: 12)),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

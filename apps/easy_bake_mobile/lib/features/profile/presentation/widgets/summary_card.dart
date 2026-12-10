@@ -72,13 +72,15 @@ class SummaryCard extends StatelessWidget {
                   ),
                 ],
               ),
-              loading: () => const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Skeleton(height: 18, width: 150, borderRadius: 6),
-                  SizedBox(height: 6),
-                  Skeleton(height: 13, width: 180, borderRadius: 6),
-                ],
+              loading: () => const SkeletonScope(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Skeleton(height: 18, width: 150, borderRadius: 6),
+                    SizedBox(height: 6),
+                    Skeleton(height: 13, width: 180, borderRadius: 6),
+                  ],
+                ),
               ),
               error: (_, stackTrace) => Text(
                 l10n.summaryCardUnavailableMessage,

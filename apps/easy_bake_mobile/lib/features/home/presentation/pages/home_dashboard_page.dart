@@ -234,6 +234,7 @@ class _HomeDashboardPageState extends ConsumerState<HomeDashboardPage> {
                         child: DashboardHealthStatisticsSection(
                           l10n: l10n,
                           recipes: recipes,
+                          isLoading: isRecipesLoading,
                         ),
                       ),
                     ],

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../recipes/domain/models/recipe_model.dart';
 import 'dashboard_empty_dashboard_card.dart';
+import 'dashboard_health_loading_state.dart';
 import 'dashboard_health_pie_chart_painter.dart';
 import 'dashboard_legend_row.dart';
 import 'dashboard_types.dart';
@@ -14,13 +15,19 @@ class DashboardHealthStatisticsSection extends StatelessWidget {
     super.key,
     required this.l10n,
     required this.recipes,
+    required this.isLoading,
   });
 
   final AppLocalizations l10n;
   final List<RecipeModel> recipes;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
+    if (isLoading) {
+      return const DashboardHealthLoadingState();
+    }
+
     final slices = _buildSlices(recipes);
     final total = recipes.length;
 
