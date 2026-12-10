@@ -55,7 +55,8 @@ model Folder {
 
 model Ingredient {
   id        String             @id @default(uuid())
-  name      String             @unique
+  name      String?            @unique
+  nameHe    String?            @unique
   recipes   RecipeIngredient[]
   shoppingListItems ShoppingListItem[]
   createdAt DateTime           @default(now())
