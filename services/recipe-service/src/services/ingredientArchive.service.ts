@@ -5,6 +5,7 @@ import logger from '../lib/logger';
 
 const ingredientSchema = z.object({
   name: z.string().min(1),
+  nameHe: z.string().min(1),
 });
 
 const ingredientArchiveSchema = z.array(ingredientSchema).min(1);
@@ -20,26 +21,34 @@ export const loadIngredientsArchive = async (): Promise<number> => {
 
   const archive = ingredientArchiveSchema.parse(response.data);
 
-  const ingredientNames = new Set<string>();
+  const ingredientsByName = new Map<string, string>();
   for (const ingredient of archive) {
     const normalizedName = normalizeIngredientName(ingredient.name);
-    if (!normalizedName) {
+    const normalizedNameHe = ingredient.nameHe.trim();
+    if (!normalizedName || !normalizedNameHe) {
       continue;
     }
 
-    ingredientNames.add(normalizedName);
+    if (!ingredientsByName.has(normalizedName)) {
+      ingredientsByName.set(normalizedName, normalizedNameHe);
+    }
   }
 
-  const ingredients = Array.from(ingredientNames);
+  const ingredients = Array.from(ingredientsByName.entries());
 
   await Promise.all(
-    ingredients.map((name) =>
-      prisma.ingredient.upsert({
-        where: { name },
-        create: { name },
-        update: {},
-      }),
-    ),
+    ingredients.map(async ([name, nameHe]) => {
+      try {
+        await prisma.ingredient.upsert({
+          where: { name },
+          create: { name, nameHe },
+          update: { nameHe },
+        });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Unknown error';
+        logger.warn(`Skipping archive upsert conflict for "${name}" / "${nameHe}": ${message}`);
+      }
+    }),
   );
 
   logger.info(

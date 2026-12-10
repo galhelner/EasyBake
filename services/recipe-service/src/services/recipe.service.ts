@@ -2,6 +2,7 @@ import { readFile } from 'fs/promises';
 import axios from 'axios';
 import { resolve } from 'path';
 import prisma from '../lib/prismaClient';
+import { ensureIngredients, getIngredientDisplayName } from '../lib/dbHelpers';
 import { DEFAULT_RECIPE_IMAGE_URL, deleteImageByPublicUrl, uploadImage } from './storage.service';
 import logger from '../lib/logger';
 import { AppError } from '../utils/errors';
@@ -19,11 +20,13 @@ interface HealthScoreApiResponse {
 
 export interface IngredientDTO {
   name: string;
+  nameHe?: string | null;
   amount?: string;
 }
 
 export interface IngredientSuggestionDTO {
   name: string;
+  nameHe?: string | null;
 }
 
 export interface RecipeDTO {
@@ -128,7 +131,8 @@ const mapRecipeToDTO = (recipe: any): RecipeDTO => ({
   authorId: recipe.authorId,
   ingredients:
     recipe.ingredients?.map((ri: any) => ({
-      name: ri.ingredient.name,
+      name: getIngredientDisplayName(ri.ingredient),
+      nameHe: ri.ingredient.nameHe ?? null,
       amount:
         typeof ri.amount === 'string' && ri.amount.trim().length > 0
           ? ri.amount.trim()
@@ -222,6 +226,29 @@ export const generateRecipeFromImage = async (filePath: string, mimeType: string
   }
 };
 
+const resolveUniqueRecipeIngredients = async (
+  normalizedIngredients: NormalizedIngredient[],
+): Promise<Array<{ ingredientId: string; amount?: string }>> => {
+  const ingredientNames = normalizedIngredients.map((ingredient) => ingredient.name);
+  const resolvedIngredientsMap = await ensureIngredients(ingredientNames);
+  const uniqueIngredients: Array<{ ingredientId: string; amount?: string }> = [];
+  const seenIngredientIds = new Set<string>();
+
+  for (const ingredient of normalizedIngredients) {
+    const resolved = resolvedIngredientsMap.get(ingredient.name);
+    if (!resolved || seenIngredientIds.has(resolved.id)) {
+      continue;
+    }
+    seenIngredientIds.add(resolved.id);
+    uniqueIngredients.push({
+      ingredientId: resolved.id,
+      amount: ingredient.amount,
+    });
+  }
+
+  return uniqueIngredients;
+};
+
 export const createRecipe = async ({
   authId,
   title,
@@ -254,6 +281,8 @@ export const createRecipe = async ({
     resolvedRecipeBy = user?.displayName ?? user?.fullName ?? user?.email ?? 'User';
   }
 
+  const uniqueRecipeIngredients = await resolveUniqueRecipeIngredients(normalizedIngredients);
+
   const createData: any = {
     title,
     instructions,
@@ -269,15 +298,10 @@ export const createRecipe = async ({
       },
     },
     ingredients: {
-      create: normalizedIngredients.map((ingredient) => ({
-        amount: ingredient.amount,
+      create: uniqueRecipeIngredients.map((item) => ({
+        amount: item.amount,
         ingredient: {
-          connectOrCreate: {
-            where: { name: ingredient.name },
-            create: {
-              name: ingredient.name,
-            },
-          },
+          connect: { id: item.ingredientId },
         },
       })),
     },
@@ -363,22 +387,34 @@ export const searchRecipes = async (authId: string, query: string): Promise<Reci
 export const searchIngredients = async (query: string): Promise<IngredientSuggestionDTO[]> => {
   const ingredients = await prisma.ingredient.findMany({
     where: {
-      name: {
-        contains: query,
-        mode: 'insensitive',
-      },
+      OR: [
+        {
+          name: {
+            contains: query,
+            mode: 'insensitive',
+          },
+        },
+        {
+          nameHe: {
+            contains: query,
+          },
+        },
+      ],
     },
-    orderBy: {
-      name: 'asc',
-    },
+    orderBy: [
+      { name: 'asc' },
+      { nameHe: 'asc' },
+    ],
     select: {
       name: true,
+      nameHe: true,
     },
     take: 10,
   });
 
   return ingredients.map((ingredient) => ({
-    name: ingredient.name,
+    name: getIngredientDisplayName(ingredient),
+    nameHe: ingredient.nameHe ?? null,
   }));
 };
 
@@ -480,6 +516,8 @@ export const updateRecipe = async (
       ? DEFAULT_RECIPE_IMAGE_URL
       : existingRecipe.imageUrl ?? DEFAULT_RECIPE_IMAGE_URL;
 
+  const uniqueRecipeIngredients = await resolveUniqueRecipeIngredients(normalizedIngredients);
+
   const updatedRecipe = await prisma.recipe.update({
     where: {
       id: existingRecipe.id,
@@ -493,15 +531,10 @@ export const updateRecipe = async (
       recipeBy: recipeBy !== undefined ? (recipeBy || null) : undefined,
       ingredients: {
         deleteMany: {},
-        create: normalizedIngredients.map((ingredient) => ({
-          amount: ingredient.amount,
+        create: uniqueRecipeIngredients.map((item) => ({
+          amount: item.amount,
           ingredient: {
-            connectOrCreate: {
-              where: { name: ingredient.name },
-              create: {
-                name: ingredient.name,
-              },
-            },
+            connect: { id: item.ingredientId },
           },
         })),
       },

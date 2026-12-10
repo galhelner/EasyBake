@@ -59,6 +59,14 @@ async function loadRecipeControllerModule(): Promise<RecipeModuleLoad> {
 	const mockPrismaRecipeUpdate = jest.fn();
 	const mockPrismaRecipeDelete = jest.fn();
 	const mockPrismaIngredientUpdateMany = jest.fn();
+	const mockPrismaIngredientFindMany = jest.fn(async (args?: any) => {
+		const names: string[] = args?.where?.OR?.[0]?.name?.in ?? [];
+		return names.map((name, idx) => ({
+			id: `ing-${idx + 1}`,
+			name,
+			nameHe: name,
+		}));
+	});
 	const mockPrismaRecipeIngredientDeleteMany = jest.fn();
 	const mockPrismaTransaction = jest.fn(async (operations: unknown[]) => operations);
 	const mockPrismaExecuteRaw = jest.fn();
@@ -102,6 +110,7 @@ async function loadRecipeControllerModule(): Promise<RecipeModuleLoad> {
 			},
 			ingredient: {
 				updateMany: mockPrismaIngredientUpdateMany,
+				findMany: mockPrismaIngredientFindMany,
 			},
 			recipeIngredient: {
 				deleteMany: mockPrismaRecipeIngredientDeleteMany,
