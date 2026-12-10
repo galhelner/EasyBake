@@ -50,15 +50,65 @@ if (-not (Test-DockerEngine)) {
   Write-Host "Docker engine is ready." -ForegroundColor Green
 }
 
+function Test-ServiceNeedsRebuild {
+  param(
+    [string]$ServiceName,
+    [string]$ServicePath
+  )
+
+  $imageName = "easybake-$ServiceName"
+  $createdRaw = docker image inspect $imageName --format "{{.Created}}" 2>$null
+  if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($createdRaw)) {
+    Write-Host "Image '$imageName' not found; marking '$ServiceName' for build." -ForegroundColor Yellow
+    return $true
+  }
+
+  $imageCreatedUtc = ([datetime]::Parse($createdRaw.Trim(), [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::RoundtripKind)).ToUniversalTime()
+
+  $ignoredPattern = '\\(node_modules|dist|venv|\.venv|__pycache__|logs|tmp|\.git|\.pytest_cache)(\\|$)'
+  $newerFile = Get-ChildItem -Path $ServicePath -Recurse -File -ErrorAction SilentlyContinue |
+    Where-Object { $_.FullName -notmatch $ignoredPattern -and $_.LastWriteTimeUtc -gt $imageCreatedUtc } |
+    Select-Object -First 1
+
+  if ($newerFile) {
+    Write-Host "Detected change in '$ServiceName' ($($newerFile.Name)); marking for rebuild." -ForegroundColor Yellow
+    return $true
+  }
+
+  return $false
+}
+
 Write-Host "Starting EasyBake services..." -ForegroundColor Green
 $env:DOCKER_BUILDKIT = "1"
 $env:COMPOSE_DOCKER_CLI_BUILD = "1"
 Set-Location (Split-Path $PSCommandPath)
 Set-Location ../..
+
 if ($Build) {
   docker compose up -d --build
 }
 else {
+  $services = @("ai-service", "recipe-service", "chat-service")
+  $servicesToRebuild = @()
+
+  foreach ($service in $services) {
+    $servicePath = Join-Path "services" $service
+    if (Test-ServiceNeedsRebuild -ServiceName $service -ServicePath $servicePath) {
+      $servicesToRebuild += $service
+    }
+  }
+
+  if ($servicesToRebuild.Count -gt 0) {
+    Write-Host "Rebuilding changed services: $($servicesToRebuild -join ', ')" -ForegroundColor Cyan
+    docker compose build @servicesToRebuild
+    if ($LASTEXITCODE -ne 0) {
+      exit $LASTEXITCODE
+    }
+  }
+  else {
+    Write-Host "No backend changes detected. Starting existing images..." -ForegroundColor Green
+  }
+
   docker compose up -d
 }
 if ($LASTEXITCODE -ne 0) {
