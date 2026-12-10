@@ -18,6 +18,7 @@ Rules:
   - Do not estimate or calculate final health score from the image.
   - The final health score will be evaluated later when the user saves the recipe.
   - `ingredients` must be an array of objects with `name` and optional `amount`.
+  - Keep each ingredient `name` to the base ingredient only, without preparation/state modifiers or parenthetical notes (e.g., use `"apple"` / `"תפוח"` instead of `"apple (chopped)"` / `"תפוח (חתוך)"`). Move preparation details like chopped, diced, sliced, חתוך, or קצוץ into `instructions`.
   - `instructions` can be an empty array when the image only provides ingredients and no preparation steps.
   - If there are visible preparation steps, return them as a clear ordered list of step strings.
   - If the source recipe has no title, create a concise descriptive title based on the dish.
