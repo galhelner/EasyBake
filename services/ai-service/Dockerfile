@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 FROM python:3.14-slim
 
 WORKDIR /app
@@ -6,10 +7,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
 COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+RUN --mount=type=cache,target=/root/.cache/pip \
+	pip install -r requirements.txt
 
 COPY app ./app
-COPY logs ./logs
+RUN mkdir -p logs
 
 EXPOSE 8000
 

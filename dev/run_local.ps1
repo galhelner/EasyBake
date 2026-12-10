@@ -1,4 +1,5 @@
 param(
+  [switch]$Build,
   [Parameter(ValueFromRemainingArguments = $true)]
   [string[]]$FlutterArgs
 )
@@ -54,7 +55,12 @@ trap [System.Management.Automation.PipelineStoppedException] {
 }
 
 Write-Host "Starting backend services..."
-& $startServicesScript
+if ($Build) {
+  & $startServicesScript -Build
+}
+else {
+  & $startServicesScript
+}
 
 if ($LASTEXITCODE -ne $null -and $LASTEXITCODE -ne 0) {
   Write-Error "Failed to start backend services (exit code: $LASTEXITCODE)."

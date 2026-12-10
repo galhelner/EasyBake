@@ -1,4 +1,8 @@
-# Start EasyBake services in detached mode with rebuilds
+param(
+  [switch]$Build
+)
+
+# Start EasyBake services in detached mode (pass -Build to force image rebuilds)
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
   Write-Error "Docker CLI not found in PATH. Please install Docker Desktop."
   exit 1
@@ -47,9 +51,16 @@ if (-not (Test-DockerEngine)) {
 }
 
 Write-Host "Starting EasyBake services..." -ForegroundColor Green
+$env:DOCKER_BUILDKIT = "1"
+$env:COMPOSE_DOCKER_CLI_BUILD = "1"
 Set-Location (Split-Path $PSCommandPath)
 Set-Location ../..
-docker compose up -d --build
+if ($Build) {
+  docker compose up -d --build
+}
+else {
+  docker compose up -d
+}
 if ($LASTEXITCODE -ne 0) {
   exit $LASTEXITCODE
 }

@@ -1,10 +1,12 @@
+# syntax=docker/dockerfile:1
 FROM node:26-bookworm-slim
 
 WORKDIR /usr/src/app
 
-RUN apt-get update \
-	&& apt-get install -y --no-install-recommends openssl \
-	&& rm -rf /var/lib/apt/lists/*
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+	--mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+	apt-get update \
+	&& apt-get install -y --no-install-recommends openssl
 
 # Prisma reads DATABASE_URL at generate time during image build.
 ARG DATABASE_URL="postgresql://postgres:postgres@localhost:5432/postgres"
@@ -13,7 +15,8 @@ ENV DATABASE_URL=${DATABASE_URL}
 COPY package*.json ./
 COPY prisma ./prisma
 COPY prisma.config.ts ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm \
+	npm ci
 
 COPY tsconfig.json ./
 COPY src ./src

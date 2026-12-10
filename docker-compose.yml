@@ -1,6 +1,7 @@
 services:
   ai-service:
     container_name: easybake-ai-service
+    init: true
     build:
       context: ./services/ai-service
     env_file:
@@ -21,6 +22,7 @@ services:
 
   recipe-service:
     container_name: easybake-recipe-service
+    init: true
     build:
       context: ./services/recipe-service
     env_file:
@@ -43,6 +45,7 @@ services:
 
   chat-service:
     container_name: easybake-chat-service
+    init: true
     build:
       context: ./services/chat-service
     env_file:
