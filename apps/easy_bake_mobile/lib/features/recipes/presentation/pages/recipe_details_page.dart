@@ -301,8 +301,11 @@ class _RecipeDetailsPageState extends ConsumerState<RecipeDetailsPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final localeCode = Localizations.localeOf(context).languageCode;
 
-    final ingredients = _recipe.ingredients;
+    final ingredients = _recipe.ingredients
+        .map((name) => _recipe.localizedIngredientName(name, localeCode))
+        .toList();
     final instructions = _recipe.instructions;
 
     return Scaffold(
@@ -377,7 +380,9 @@ class _RecipeDetailsPageState extends ConsumerState<RecipeDetailsPage> {
                     if (_selectedTab == _RecipeDetailTab.ingredients)
                       RecipeDetailsIngredientList(
                         items: ingredients,
-                        amountsByName: _recipe.ingredientAmounts,
+                        amountsByName: _recipe.localizedIngredientAmounts(
+                          localeCode,
+                        ),
                         scale: _ingredientScale,
                         onScaleChanged: (value) {
                           setState(() {

@@ -16,6 +16,7 @@ import '../widgets/recipe_create/recipe_create_header.dart';
 import '../widgets/recipe_create/recipe_create_input_field.dart';
 import '../widgets/recipe_create/recipe_create_upload_card.dart';
 import '../widgets/recipe_details/recipe_details_tab_bar.dart';
+import '../widgets/recipe_ingredient_suggestions_card.dart';
 
 class RecipeCreatePage extends ConsumerStatefulWidget {
   const RecipeCreatePage({
@@ -143,7 +144,10 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
     _authorController.text = (initialAuthor.toLowerCase() == 'ai chef')
         ? AppLocalizations.of(context)!.aiChefName
         : initialAuthor;
-    _replaceControllerValues(_ingredientControllers, initialRecipe.ingredients);
+    _replaceControllerValues(
+      _ingredientControllers,
+      _localizedInitialIngredients(initialRecipe),
+    );
     _replaceControllerValues(
       _ingredientAmountControllers,
       _mapAmountsToIngredientOrder(initialRecipe),
@@ -158,6 +162,14 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
         ? initialRecipe.imageUrl
         : null;
     _removeExistingImage = false;
+  }
+
+  List<String> _localizedInitialIngredients(RecipeModel recipe) {
+    final languageCode = Localizations.localeOf(context).languageCode;
+    return recipe.ingredients
+        .map((name) => recipe.localizedIngredientName(name, languageCode).trim())
+        .where((name) => name.isNotEmpty)
+        .toList();
   }
 
   bool _hasCustomImageUrl(String? url) {
@@ -530,10 +542,8 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
       return true;
     }
 
-    final initialIngredients = initial.ingredients
-        .map((e) => e.trim())
-        .where((e) => e.isNotEmpty)
-        .toList();
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final initialIngredients = _localizedInitialIngredients(initial);
     if (!_stringListsEqual(
       _collectValues(_ingredientControllers),
       initialIngredients,
@@ -543,7 +553,7 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
 
     if (!_stringMapsEqual(
       _collectIngredientAmountsByName(),
-      initial.ingredientAmounts,
+      initial.localizedIngredientAmounts(languageCode),
     )) {
       return true;
     }
@@ -648,7 +658,9 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
 
     final controller = _ingredientControllers[index];
     _isApplyingIngredientSuggestion[index] = true;
-    controller.text = suggestion.name;
+    controller.text = suggestion.localizedName(
+      Localizations.localeOf(context).languageCode,
+    );
     controller.selection = TextSelection.collapsed(
       offset: controller.text.length,
     );
@@ -751,56 +763,10 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
     final suggestions = _ingredientSuggestions[index];
     final isLoading = _isIngredientSearchLoading[index];
 
-    if (!isLoading && suggestions.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-    return Container(
-      margin: const EdgeInsets.only(top: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE0E8ED)),
-      ),
-      child: isLoading
-          ? const Padding(
-              padding: EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Searching ingredients...',
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            )
-          : ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 220),
-              child: ListView.separated(
-                shrinkWrap: true,
-                itemCount: suggestions.length,
-                separatorBuilder: (context, index) => const Divider(height: 1),
-                itemBuilder: (context, suggestionIndex) {
-                  final suggestion = suggestions[suggestionIndex];
-                  return Material(
-                    color: Colors.transparent,
-                    child: ListTile(
-                      dense: true,
-                      title: Text(suggestion.name),
-                      onTap: () => _selectIngredientSuggestion(index, suggestion),
-                    ),
-                  );
-                },
-              ),
-            ),
+    return RecipeIngredientSuggestionsCard(
+      suggestions: suggestions,
+      isLoading: isLoading,
+      onSelect: (suggestion) => _selectIngredientSuggestion(index, suggestion),
     );
   }
 

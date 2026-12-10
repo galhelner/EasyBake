@@ -2035,6 +2035,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not load today\'s recipe. Pull down to refresh.'**
   String get recipeOfTheDayUnavailable;
+
+  /// Loading message shown while searching ingredient suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching ingredients...'**
+  String get searchingIngredients;
 }
 
 class _AppLocalizationsDelegate

@@ -1104,4 +1104,7 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get recipeOfTheDayUnavailable =>
       'לא ניתן לטעון את מתכון היום. משוך למטה לרענון.';
+
+  @override
+  String get searchingIngredients => 'מחפש מרכיבים...';
 }

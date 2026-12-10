@@ -1122,4 +1122,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get recipeOfTheDayUnavailable =>
       'Could not load today\'s recipe. Pull down to refresh.';
+
+  @override
+  String get searchingIngredients => 'Searching ingredients...';
 }

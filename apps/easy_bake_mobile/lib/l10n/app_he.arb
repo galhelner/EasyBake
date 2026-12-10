@@ -1366,5 +1366,9 @@
   "recipeOfTheDayUnavailable": "לא ניתן לטעון את מתכון היום. משוך למטה לרענון.",
   "@recipeOfTheDayUnavailable": {
     "description": "Fallback message when Recipe of the Day fails to load."
+  },
+  "searchingIngredients": "מחפש מרכיבים...",
+  "@searchingIngredients": {
+    "description": "Loading message shown while searching ingredient suggestions."
   }
 }
