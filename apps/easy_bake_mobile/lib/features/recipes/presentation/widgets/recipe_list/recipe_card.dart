@@ -134,37 +134,7 @@ class _RecipeCardState extends State<RecipeCard>
                             child: SizedBox(
                               height: 100,
                               width: double.infinity,
-                              child:
-                                  (widget.imageUrl != null &&
-                                      widget.imageUrl!.isNotEmpty)
-                                  ? Image.network(
-                                      widget.imageUrl!,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (context, error, stackTrace) {
-                                        return Container(
-                                          color: const Color(0xFFF0F4F7),
-                                          alignment: Alignment.center,
-                                          child: Icon(
-                                            Icons.image_not_supported_outlined,
-                                            color: const Color(
-                                              0xFF8BB3D6,
-                                            ).withValues(alpha: 0.4),
-                                            size: 32,
-                                          ),
-                                        );
-                                      },
-                                    )
-                                  : Container(
-                                      color: const Color(0xFFF0F4F7),
-                                      alignment: Alignment.center,
-                                      child: Icon(
-                                        Icons.image_not_supported_outlined,
-                                        color: const Color(
-                                          0xFF8BB3D6,
-                                        ).withValues(alpha: 0.4),
-                                        size: 32,
-                                      ),
-                                    ),
+                              child: _buildRecipeImage(),
                             ),
                           ),
                           Consumer(
@@ -309,6 +279,45 @@ class _RecipeCardState extends State<RecipeCard>
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildRecipeImage() {
+    final trimmed = widget.imageUrl?.trim();
+    final effectiveImageUrl = (trimmed != null && trimmed.isNotEmpty)
+        ? trimmed
+        : 'assets/default_recipe.jpg';
+    final isNetworkImage =
+        effectiveImageUrl.startsWith('http://') ||
+        effectiveImageUrl.startsWith('https://');
+
+    if (isNetworkImage) {
+      return Image.network(
+        effectiveImageUrl,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) {
+          return Image.asset(
+            'assets/default_recipe.jpg',
+            fit: BoxFit.cover,
+          );
+        },
+      );
+    }
+
+    return Image.asset(
+      effectiveImageUrl,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) {
+        return Container(
+          color: const Color(0xFFF0F4F7),
+          alignment: Alignment.center,
+          child: Icon(
+            Icons.image_not_supported_outlined,
+            color: const Color(0xFF8BB3D6).withValues(alpha: 0.4),
+            size: 32,
+          ),
+        );
+      },
     );
   }
 
