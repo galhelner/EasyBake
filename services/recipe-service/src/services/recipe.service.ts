@@ -19,13 +19,11 @@ interface HealthScoreApiResponse {
 
 export interface IngredientDTO {
   name: string;
-  icon: string;
   amount?: string;
 }
 
 export interface IngredientSuggestionDTO {
   name: string;
-  icon: string;
 }
 
 export interface RecipeDTO {
@@ -44,7 +42,7 @@ export interface RecipeInput {
   authId: string;
   title: string;
   instructions: string[];
-  ingredients: { name: string; amount?: string; icon?: string }[];
+  ingredients: { name: string; amount?: string }[];
   healthScore?: number;
   folderId?: string | null;
   recipeBy?: string;
@@ -55,7 +53,6 @@ export interface RecipeInput {
 interface NormalizedIngredient {
   name: string;
   amount?: string;
-  icon?: string;
 }
 
 const toVectorLiteral = (embedding: number[]): string =>
@@ -132,7 +129,6 @@ const mapRecipeToDTO = (recipe: any): RecipeDTO => ({
   ingredients:
     recipe.ingredients?.map((ri: any) => ({
       name: ri.ingredient.name,
-      icon: ri.ingredient.icon ?? '',
       amount:
         typeof ri.amount === 'string' && ri.amount.trim().length > 0
           ? ri.amount.trim()
@@ -143,7 +139,7 @@ const mapRecipeToDTO = (recipe: any): RecipeDTO => ({
 });
 
 const normalizeIngredients = (
-  ingredients: { name: string; amount?: string; icon?: string }[],
+  ingredients: { name: string; amount?: string }[],
 ): NormalizedIngredient[] => {
   const byName = new Map<string, NormalizedIngredient>();
 
@@ -154,14 +150,12 @@ const normalizeIngredients = (
     }
 
     const normalizedAmount = ingredient.amount?.trim();
-    const normalizedIcon = ingredient.icon?.trim();
     const existing = byName.get(normalizedName);
 
     if (!existing) {
       byName.set(normalizedName, {
         name: normalizedName,
         amount: normalizedAmount && normalizedAmount.length > 0 ? normalizedAmount : undefined,
-        icon: normalizedIcon && normalizedIcon.length > 0 ? normalizedIcon : undefined,
       });
       continue;
     }
@@ -169,31 +163,9 @@ const normalizeIngredients = (
     if (!existing.amount && normalizedAmount && normalizedAmount.length > 0) {
       existing.amount = normalizedAmount;
     }
-
-    if (!existing.icon && normalizedIcon && normalizedIcon.length > 0) {
-      existing.icon = normalizedIcon;
-    }
   }
 
   return Array.from(byName.values());
-};
-
-const backfillIngredientIcons = async (normalizedIngredients: NormalizedIngredient[]): Promise<void> => {
-  await Promise.all(
-    normalizedIngredients
-      .filter((ingredient) => Boolean(ingredient.icon))
-      .map((ingredient) =>
-        prisma.ingredient.updateMany({
-          where: {
-            name: ingredient.name,
-            icon: '',
-          },
-          data: {
-            icon: ingredient.icon,
-          },
-        }),
-      ),
-  );
 };
 
 const getAiServiceErrorMessage = (error: unknown): string => {
@@ -304,7 +276,6 @@ export const createRecipe = async ({
             where: { name: ingredient.name },
             create: {
               name: ingredient.name,
-              ...(ingredient.icon && { icon: ingredient.icon }),
             },
           },
         },
@@ -323,8 +294,6 @@ export const createRecipe = async ({
       },
     },
   });
-
-  await backfillIngredientIcons(normalizedIngredients);
 
   try {
     const embeddingText = buildRecipeEmbeddingText(title, ingredientNames, instructions, resolvedRecipeBy);
@@ -404,14 +373,12 @@ export const searchIngredients = async (query: string): Promise<IngredientSugges
     },
     select: {
       name: true,
-      icon: true,
     },
     take: 10,
   });
 
   return ingredients.map((ingredient) => ({
     name: ingredient.name,
-    icon: ingredient.icon,
   }));
 };
 
@@ -533,7 +500,6 @@ export const updateRecipe = async (
               where: { name: ingredient.name },
               create: {
                 name: ingredient.name,
-                ...(ingredient.icon && { icon: ingredient.icon }),
               },
             },
           },
@@ -548,8 +514,6 @@ export const updateRecipe = async (
       },
     },
   });
-
-  await backfillIngredientIcons(normalizedIngredients);
 
   try {
     const embeddingText = buildRecipeEmbeddingText(title, ingredientNames, instructions, updatedRecipe.recipeBy);

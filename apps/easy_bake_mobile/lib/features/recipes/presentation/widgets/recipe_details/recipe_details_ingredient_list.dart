@@ -10,13 +10,10 @@ class RecipeDetailsIngredientList extends StatefulWidget {
     required this.scale,
     required this.onScaleChanged,
 
-    Map<String, String>? iconsByName,
     Map<String, String>? amountsByName,
-  }) : iconsByName = iconsByName ?? const {},
-       amountsByName = amountsByName ?? const {};
+  }) : amountsByName = amountsByName ?? const {};
 
   final List<String> items;
-  final Map<String, String> iconsByName;
   final Map<String, String> amountsByName;
   final double scale;
   final ValueChanged<double> onScaleChanged;
@@ -309,7 +306,6 @@ class _RecipeDetailsIngredientListState
                           : _scaleAmount(
                               widget.amountsByName[widget.items[i]]!,
                             ),
-                      icon: widget.iconsByName[widget.items[i]],
                       checked: _checkedItems[i],
                       onChanged: (checked) {
                         setState(() {
@@ -415,14 +411,12 @@ class _IngredientTile extends StatelessWidget {
   const _IngredientTile({
     required this.text,
     this.amount,
-    this.icon,
     required this.checked,
     required this.onChanged,
   });
 
   final String text;
   final String? amount;
-  final String? icon;
   final bool checked;
   final ValueChanged<bool> onChanged;
 
@@ -468,10 +462,6 @@ class _IngredientTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              if (icon != null && icon!.isNotEmpty) ...[
-                Text(icon!, style: const TextStyle(fontSize: 18)),
-                const SizedBox(width: 10),
-              ],
               Expanded(
                 child: Text(
                   text,

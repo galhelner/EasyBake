@@ -207,7 +207,7 @@ describe('recipe controller', () => {
 			body: {
 				title: 'Pasta',
 				instructions: ['Boil water', 'Cook pasta'],
-				ingredients: [{ name: 'Eggs', icon: '🥚' }],
+				ingredients: [{ name: 'Eggs' }],
 			},
 			user: { id: 'auth-1' },
 			file: undefined,
@@ -227,10 +227,6 @@ describe('recipe controller', () => {
 			})
 		);
 		expect(mockPrismaExecuteRaw).toHaveBeenCalled();
-		expect(mockPrismaIngredientUpdateMany).toHaveBeenCalledWith({
-			where: { name: 'eggs', icon: '' },
-			data: { icon: '🥚' },
-		});
 		expect(res.status).toHaveBeenCalledWith(201);
 		expect(res.json).toHaveBeenCalledWith(
 			expect.objectContaining({
@@ -330,7 +326,6 @@ describe('recipe controller', () => {
 				ingredients: [
 					expect.objectContaining({
 						name: 'Pasta',
-						icon: '',
 					}),
 				],
 			})

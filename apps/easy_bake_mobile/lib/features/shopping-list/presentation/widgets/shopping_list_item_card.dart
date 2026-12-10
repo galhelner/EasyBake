@@ -65,10 +65,6 @@ class ShoppingListItemCard extends StatelessWidget {
                   onTap: () => onToggleChecked(!checked),
                 ),
                 const SizedBox(width: 12),
-                if (item.ingredient.icon.trim().isNotEmpty) ...[
-                  _IngredientAvatar(ingredient: item.ingredient),
-                  const SizedBox(width: 12),
-                ],
                 Expanded(
                   child: AnimatedOpacity(
                     duration: const Duration(milliseconds: 180),
@@ -186,25 +182,6 @@ class _AnimatedCheckBox extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _IngredientAvatar extends StatelessWidget {
-  const _IngredientAvatar({required this.ingredient});
-
-  final ShoppingListIngredientModel ingredient;
-
-  @override
-  Widget build(BuildContext context) {
-    final icon = ingredient.icon.trim();
-    if (icon.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-    return Text(
-      icon,
-      style: const TextStyle(fontSize: 20, height: 1.0),
     );
   }
 }

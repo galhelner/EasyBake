@@ -377,7 +377,6 @@ class _RecipeDetailsPageState extends ConsumerState<RecipeDetailsPage> {
                     if (_selectedTab == _RecipeDetailTab.ingredients)
                       RecipeDetailsIngredientList(
                         items: ingredients,
-                        iconsByName: _recipe.ingredientIcons,
                         amountsByName: _recipe.ingredientAmounts,
                         scale: _ingredientScale,
                         onScaleChanged: (value) {

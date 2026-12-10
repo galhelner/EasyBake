@@ -62,14 +62,14 @@ describe('shoppingList.service', () => {
 			await loadShoppingListService();
 		const now = new Date();
 		(mockUserFindUnique as any).mockResolvedValue({ id: 'user-1' });
-		(mockIngredientUpsert as any).mockResolvedValue({ id: 'ing-1', name: 'sugar', icon: '🧂' });
+		(mockIngredientUpsert as any).mockResolvedValue({ id: 'ing-1', name: 'sugar' });
 		(mockShoppingListUpsert as any).mockResolvedValue({
 			id: 'item-1',
 			checked: false,
 			amount: '2 cups',
 			createdAt: now,
 			updatedAt: now,
-			ingredient: { id: 'ing-1', name: 'sugar', icon: '🧂' },
+			ingredient: { id: 'ing-1', name: 'sugar' },
 		});
 
 		const result = await service.createShoppingListItem({
@@ -87,7 +87,7 @@ describe('shoppingList.service', () => {
 			amount: '2 cups',
 			createdAt: now,
 			updatedAt: now,
-			ingredient: { id: 'ing-1', name: 'sugar', icon: '🧂' },
+			ingredient: { id: 'ing-1', name: 'sugar' },
 		});
 	});
 

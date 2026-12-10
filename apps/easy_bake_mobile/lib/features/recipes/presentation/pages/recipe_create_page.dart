@@ -57,7 +57,6 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
   final List<List<IngredientSuggestionModel>> _ingredientSuggestions = [
     const <IngredientSuggestionModel>[],
   ];
-  final List<String> _ingredientSelectedIcons = [''];
   final List<bool> _isIngredientSearchLoading = [false];
   final List<Timer?> _ingredientSearchDebouncers = [null];
   final List<bool> _isApplyingIngredientSuggestion = [false];
@@ -155,7 +154,6 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
       initialRecipe.instructions,
       ensureAtLeastOne: widget.focusInstructions,
     );
-    _applyInitialIngredientIcons(initialRecipe);
     _existingImageUrl = _hasCustomImageUrl(initialRecipe.imageUrl)
         ? initialRecipe.imageUrl
         : null;
@@ -167,25 +165,6 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
       return false;
     }
     return !url.toLowerCase().contains('default-recipe.jpg');
-  }
-
-  void _applyInitialIngredientIcons(RecipeModel initialRecipe) {
-    if (_ingredientControllers.isEmpty ||
-        initialRecipe.ingredientIcons.isEmpty) {
-      return;
-    }
-
-    final normalizedIconByName = <String, String>{
-      for (final entry in initialRecipe.ingredientIcons.entries)
-        entry.key.trim().toLowerCase(): entry.value,
-    };
-
-    for (var i = 0; i < _ingredientControllers.length; i++) {
-      final ingredientName = _ingredientControllers[i].text
-          .trim()
-          .toLowerCase();
-      _ingredientSelectedIcons[i] = normalizedIconByName[ingredientName] ?? '';
-    }
   }
 
   List<String> _mapAmountsToIngredientOrder(RecipeModel recipe) {
@@ -212,9 +191,6 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
       _ingredientSuggestions
         ..clear()
         ..add(const <IngredientSuggestionModel>[]);
-      _ingredientSelectedIcons
-        ..clear()
-        ..add('');
       _isIngredientSearchLoading
         ..clear()
         ..add(false);
@@ -259,9 +235,6 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
             (_) => const <IngredientSuggestionModel>[],
           ),
         );
-      _ingredientSelectedIcons
-        ..clear()
-        ..addAll(List.generate(target.length, (_) => ''));
       _isIngredientSearchLoading
         ..clear()
         ..addAll(List.generate(target.length, (_) => false));
@@ -286,7 +259,6 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
     try {
       final ingredients = _collectValues(_ingredientControllers);
       final ingredientAmounts = _collectIngredientAmountsByName();
-      final ingredientIcons = _collectIngredientIconsByName();
       final instructions = _collectValues(_instructionControllers);
 
       final authorText = _authorController.text.trim();
@@ -298,7 +270,6 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
       final recipe = RecipeModel(
         title: _titleController.text.trim(),
         ingredients: ingredients,
-        ingredientIcons: ingredientIcons,
         ingredientAmounts: ingredientAmounts,
         instructions: instructions,
         healthScore: 5,
@@ -327,7 +298,6 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
     } catch (e) {
       final ingredients = _collectValues(_ingredientControllers);
       final ingredientAmounts = _collectIngredientAmountsByName();
-      final ingredientIcons = _collectIngredientIconsByName();
       final instructions = _collectValues(_instructionControllers);
 
       final authorText = _authorController.text.trim();
@@ -339,7 +309,6 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
       final attemptedRecipe = RecipeModel(
         title: _titleController.text.trim(),
         ingredients: ingredients,
-        ingredientIcons: ingredientIcons,
         ingredientAmounts: ingredientAmounts,
         instructions: instructions,
         healthScore: 5,
@@ -579,13 +548,6 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
       return true;
     }
 
-    if (!_stringMapsEqual(
-      _collectIngredientIconsByName(),
-      initial.ingredientIcons,
-    )) {
-      return true;
-    }
-
     final initialInstructions = initial.instructions
         .map((e) => e.trim())
         .where((e) => e.isNotEmpty)
@@ -614,14 +576,6 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
         _ingredientError = null;
       }
     });
-
-    if (index != null && index < _ingredientSelectedIcons.length) {
-      if (_ingredientSelectedIcons[index].isNotEmpty) {
-        setState(() {
-          _ingredientSelectedIcons[index] = '';
-        });
-      }
-    }
 
     if (index != null) {
       _scheduleIngredientSearch(index);
@@ -701,7 +655,6 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
 
     setState(() {
       _ingredientSuggestions[index] = const <IngredientSuggestionModel>[];
-      _ingredientSelectedIcons[index] = suggestion.icon;
       _isIngredientSearchLoading[index] = false;
       if (_ingredientError != null &&
           _collectValues(_ingredientControllers).isNotEmpty) {
@@ -723,9 +676,6 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
     _authorController.dispose();
     for (final timer in _ingredientSearchDebouncers) {
       timer?.cancel();
-    }
-    for (final suggestion in _ingredientSelectedIcons) {
-      suggestion;
     }
     for (final controller in _ingredientControllers) {
       controller.dispose();
@@ -771,36 +721,11 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
     return result;
   }
 
-  Map<String, String> _collectIngredientIconsByName() {
-    final result = <String, String>{};
-    final rowCount =
-        _ingredientControllers.length < _ingredientSelectedIcons.length
-        ? _ingredientControllers.length
-        : _ingredientSelectedIcons.length;
-
-    for (var i = 0; i < rowCount; i++) {
-      final name = _ingredientControllers[i].text.trim();
-      if (name.isEmpty) {
-        continue;
-      }
-
-      final icon = _ingredientSelectedIcons[i].trim();
-      if (icon.isEmpty) {
-        continue;
-      }
-
-      result[name] = icon;
-    }
-
-    return result;
-  }
-
   void _addIngredientField() {
     setState(() {
       _ingredientControllers.add(TextEditingController());
       _ingredientAmountControllers.add(TextEditingController());
       _ingredientSuggestions.add(const <IngredientSuggestionModel>[]);
-      _ingredientSelectedIcons.add('');
       _isIngredientSearchLoading.add(false);
       _ingredientSearchDebouncers.add(null);
       _isApplyingIngredientSuggestion.add(false);
@@ -816,7 +741,6 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
       final removedAmount = _ingredientAmountControllers.removeAt(index);
       removedAmount.dispose();
       _ingredientSuggestions.removeAt(index);
-      _ingredientSelectedIcons.removeAt(index);
       _isIngredientSearchLoading.removeAt(index);
       _ingredientSearchDebouncers.removeAt(index);
       _isApplyingIngredientSuggestion.removeAt(index);
@@ -870,12 +794,6 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
                     color: Colors.transparent,
                     child: ListTile(
                       dense: true,
-                      leading: suggestion.icon.isEmpty
-                          ? null
-                          : Text(
-                              suggestion.icon,
-                              style: const TextStyle(fontSize: 20),
-                            ),
                       title: Text(suggestion.name),
                       onTap: () => _selectIngredientSuggestion(index, suggestion),
                     ),
@@ -899,12 +817,6 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
             primaryColor: _kPrimaryBlue,
             hintColor: _kHintText,
             hasError: _ingredientError != null,
-            prefixIcon: _ingredientSelectedIcons[index].isEmpty
-                ? null
-                : Text(
-                    _ingredientSelectedIcons[index],
-                    style: const TextStyle(fontSize: 18),
-                  ),
             minLines: 1,
             maxLines: 3,
             onChanged: (value) => _handleIngredientChanged(value, index: index),
@@ -937,12 +849,6 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
                 primaryColor: _kPrimaryBlue,
                 hintColor: _kHintText,
                 hasError: _ingredientError != null,
-                prefixIcon: _ingredientSelectedIcons[index].isEmpty
-                    ? null
-                    : Text(
-                        _ingredientSelectedIcons[index],
-                        style: const TextStyle(fontSize: 18),
-                      ),
                 minLines: 1,
                 maxLines: 3,
                 onChanged: (value) => _handleIngredientChanged(value, index: index),

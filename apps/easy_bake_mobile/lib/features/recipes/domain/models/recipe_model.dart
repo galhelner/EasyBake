@@ -2,7 +2,6 @@ class RecipeModel {
   final String? id;
   final String title;
   final List<String> ingredients;
-  final Map<String, String> ingredientIcons;
   final Map<String, String> ingredientAmounts;
   final List<String> instructions;
   final int healthScore;
@@ -15,7 +14,6 @@ class RecipeModel {
     this.id,
     required this.title,
     required this.ingredients,
-    Map<String, String>? ingredientIcons,
     Map<String, String>? ingredientAmounts,
     required this.instructions,
     required this.healthScore,
@@ -23,8 +21,7 @@ class RecipeModel {
     this.authorId,
     this.folderId,
     this.recipeBy,
-  }) : ingredientIcons = ingredientIcons ?? const {},
-       ingredientAmounts = ingredientAmounts ?? const {};
+  }) : ingredientAmounts = ingredientAmounts ?? const {};
 
   factory RecipeModel.fromJson(Map<String, dynamic> json) {
     final instructionsValue = json['instructions'];
@@ -32,14 +29,12 @@ class RecipeModel {
 
     final ingredientsValue = json['ingredients'];
     final ingredientsList = _parseIngredients(ingredientsValue);
-    final ingredientIcons = _parseIngredientIcons(ingredientsValue);
     final ingredientAmounts = _parseIngredientAmounts(ingredientsValue);
 
     return RecipeModel(
       id: json['id'] as String?,
       title: json['title'] as String? ?? 'New Recipe',
       ingredients: ingredientsList,
-      ingredientIcons: ingredientIcons,
       ingredientAmounts: ingredientAmounts,
       instructions: instructionsList,
       healthScore:
@@ -109,42 +104,15 @@ class RecipeModel {
     return result;
   }
 
-  static Map<String, String> _parseIngredientIcons(dynamic value) {
-    if (value is! List) {
-      return const {};
-    }
-
-    final result = <String, String>{};
-    for (final item in value) {
-      if (item is Map<String, dynamic>) {
-        final rawName = item['name']?.toString().trim() ?? '';
-        final rawIcon = item['icon']?.toString().trim() ?? '';
-        if (rawName.isEmpty || rawIcon.isEmpty) {
-          continue;
-        }
-        result[rawName] = rawIcon;
-      }
-    }
-
-    return result;
-  }
-
   Map<String, dynamic> toCreateJson({bool includeHealthScore = false}) {
-    final normalizedIconByName = <String, String>{
-      for (final entry in ingredientIcons.entries)
-        entry.key.trim().toLowerCase(): entry.value.trim(),
-    };
-
     final payloadIngredients = ingredients.map((name) {
       final normalizedName = name.trim();
       final rawAmount = ingredientAmounts[normalizedName];
       final amount = rawAmount?.trim();
-      final icon = normalizedIconByName[normalizedName.toLowerCase()];
 
       return {
         'name': normalizedName,
         if (amount != null && amount.isNotEmpty) 'amount': amount,
-        if (icon != null && icon.isNotEmpty) 'icon': icon,
       };
     }).toList();
 
@@ -168,7 +136,6 @@ class RecipeModel {
       id: clearId ? null : (id ?? this.id),
       title: title,
       ingredients: ingredients,
-      ingredientIcons: ingredientIcons,
       ingredientAmounts: ingredientAmounts,
       instructions: instructions,
       healthScore: healthScore,

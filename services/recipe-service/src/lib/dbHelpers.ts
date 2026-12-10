@@ -20,7 +20,7 @@ export const ensureUser = async (authId: string): Promise<{ id: string }> => {
 
 export const ensureIngredient = async (
   ingredientName: string,
-): Promise<{ id: string; name: string; icon: string }> => {
+): Promise<{ id: string; name: string }> => {
   const normalizedName = normalizeIngredientName(ingredientName);
 
   return prisma.ingredient.upsert({
@@ -30,7 +30,6 @@ export const ensureIngredient = async (
     select: {
       id: true,
       name: true,
-      icon: true,
     },
   });
 };

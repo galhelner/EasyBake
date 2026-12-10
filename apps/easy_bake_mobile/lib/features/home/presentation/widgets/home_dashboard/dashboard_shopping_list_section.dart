@@ -184,13 +184,6 @@ class _ShoppingPreviewItem extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              if (item.ingredient.icon.trim().isNotEmpty) ...[
-                Text(
-                  item.ingredient.icon.trim(),
-                  style: const TextStyle(fontSize: 16),
-                ),
-                const SizedBox(width: 8),
-              ],
               Expanded(
                 child: Text(
                   item.ingredient.name,

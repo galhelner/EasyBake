@@ -56,7 +56,6 @@ model Folder {
 model Ingredient {
   id        String             @id @default(uuid())
   name      String             @unique
-  icon      String             @default("")
   recipes   RecipeIngredient[]
   shoppingListItems ShoppingListItem[]
   createdAt DateTime           @default(now())

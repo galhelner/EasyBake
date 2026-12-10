@@ -265,22 +265,13 @@ class _IngredientEditorDialogState extends State<IngredientEditorDialog> {
                                     child: ListTile(
                                       dense: true,
                                       contentPadding: const EdgeInsets.symmetric(horizontal: 10),
-                                      leading: suggestion.icon.trim().isEmpty
-                                          ? null
-                                          : Text(
-                                              suggestion.icon,
-                                              style: const TextStyle(fontSize: 20),
-                                            ),
                                       title: Text(
                                         suggestion.name,
                                         style: const TextStyle(fontSize: 12, color: Color(0xFF17324B), fontWeight: FontWeight.w600),
                                       ),
                                       onTap: () {
                                         _debounce?.cancel();
-                                        final hasIcon = suggestion.icon.trim().isNotEmpty;
-                                        final textValue = hasIcon
-                                            ? '${suggestion.icon.trim()} ${suggestion.name}'
-                                            : suggestion.name;
+                                        final textValue = suggestion.name;
                                         _nameController.text = textValue;
                                         _nameController.selection = TextSelection.collapsed(
                                           offset: textValue.length,

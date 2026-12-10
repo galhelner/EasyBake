@@ -64,7 +64,6 @@ class RecipeShareCard extends StatelessWidget {
             const SizedBox(height: 10),
             _ShareCardIngredients(
               ingredients: recipe.ingredients,
-              iconsByName: recipe.ingredientIcons,
               amountsByName: recipe.ingredientAmounts,
             ),
           ],
@@ -276,12 +275,10 @@ class _ShareCardSectionHeader extends StatelessWidget {
 class _ShareCardIngredients extends StatelessWidget {
   const _ShareCardIngredients({
     required this.ingredients,
-    required this.iconsByName,
     required this.amountsByName,
   });
 
   final List<String> ingredients;
-  final Map<String, String> iconsByName;
   final Map<String, String> amountsByName;
 
   @override
@@ -312,7 +309,6 @@ class _ShareCardIngredients extends StatelessWidget {
               ),
             _ShareIngredientRow(
               name: ingredients[i],
-              icon: iconsByName[ingredients[i].trim()],
               amount: amountsByName[ingredients[i].trim()],
             ),
           ],
@@ -325,17 +321,14 @@ class _ShareCardIngredients extends StatelessWidget {
 class _ShareIngredientRow extends StatelessWidget {
   const _ShareIngredientRow({
     required this.name,
-    this.icon,
     this.amount,
   });
 
   final String name;
-  final String? icon;
   final String? amount;
 
   @override
   Widget build(BuildContext context) {
-    final trimmedIcon = icon?.trim() ?? '';
     final trimmedAmount = amount?.trim() ?? '';
 
     return Padding(
@@ -343,23 +336,15 @@ class _ShareIngredientRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          if (trimmedIcon.isNotEmpty) ...[
-            Text(
-              trimmedIcon,
-              style: const TextStyle(fontSize: 15),
+          Container(
+            width: 6,
+            height: 6,
+            margin: const EdgeInsetsDirectional.only(end: 10, start: 4),
+            decoration: const BoxDecoration(
+              color: Color(0xFF8BB3D6),
+              shape: BoxShape.circle,
             ),
-            const SizedBox(width: 8),
-          ] else ...[
-            Container(
-              width: 6,
-              height: 6,
-              margin: const EdgeInsetsDirectional.only(end: 10, start: 4),
-              decoration: const BoxDecoration(
-                color: Color(0xFF8BB3D6),
-                shape: BoxShape.circle,
-              ),
-            ),
-          ],
+          ),
           Expanded(
             child: Text(
               name,

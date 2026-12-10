@@ -1,0 +1,2 @@
+ALTER TABLE "Ingredient"
+DROP COLUMN IF EXISTS "icon";

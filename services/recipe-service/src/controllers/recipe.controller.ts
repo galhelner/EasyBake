@@ -13,7 +13,6 @@ export type { IngredientDTO, IngredientSuggestionDTO, RecipeDTO } from '../servi
 const ingredientSchema = z.object({
   name: z.string().min(1),
   amount: z.string().trim().min(1).optional(),
-  icon: z.string().trim().optional(),
 });
 
 const parseIngredients = (value: unknown): unknown => {

@@ -5,7 +5,6 @@ import logger from '../lib/logger';
 
 const ingredientSchema = z.object({
   name: z.string().min(1),
-  icon: z.string().min(1),
 });
 
 const ingredientArchiveSchema = z.array(ingredientSchema).min(1);
@@ -13,7 +12,6 @@ const ingredientArchiveSchema = z.array(ingredientSchema).min(1);
 const AI_SERVICE_API_BASE_URL = (process.env.AI_SERVICE_URL ?? 'http://127.0.0.1:8000/api').replace(/\/$/, '');
 
 const normalizeIngredientName = (name: string): string => name.trim().toLowerCase();
-const normalizeIngredientIcon = (icon: string): string => icon.trim();
 
 export const loadIngredientsArchive = async (): Promise<number> => {
   logger.info('Requesting ingredient archive from ai-service');
@@ -22,24 +20,24 @@ export const loadIngredientsArchive = async (): Promise<number> => {
 
   const archive = ingredientArchiveSchema.parse(response.data);
 
-  const ingredientsByName = new Map<string, string>();
+  const ingredientNames = new Set<string>();
   for (const ingredient of archive) {
     const normalizedName = normalizeIngredientName(ingredient.name);
-    if (!normalizedName || ingredientsByName.has(normalizedName)) {
+    if (!normalizedName) {
       continue;
     }
 
-    ingredientsByName.set(normalizedName, normalizeIngredientIcon(ingredient.icon));
+    ingredientNames.add(normalizedName);
   }
 
-  const ingredients = Array.from(ingredientsByName.entries());
+  const ingredients = Array.from(ingredientNames);
 
   await Promise.all(
-    ingredients.map(([name, icon]) =>
+    ingredients.map((name) =>
       prisma.ingredient.upsert({
         where: { name },
-        create: { name, icon },
-        update: { icon },
+        create: { name },
+        update: {},
       }),
     ),
   );

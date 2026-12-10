@@ -83,7 +83,6 @@ const parseStoredIngredients = (raw: unknown): IngredientDTO[] => {
     .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
     .map((item) => ({
       name: typeof item.name === 'string' ? item.name : '',
-      icon: typeof item.icon === 'string' ? item.icon : '',
       ...(typeof item.amount === 'string' && item.amount.trim().length > 0
         ? { amount: item.amount.trim() }
         : {}),
@@ -116,47 +115,6 @@ const toDto = (
   };
 };
 
-const enrichIngredientsWithIcons = async (
-  rawIngredients: AiRecipeIngredient[],
-): Promise<IngredientDTO[]> => {
-  const names = rawIngredients
-    .map((item) => item.name.trim())
-    .filter(Boolean);
-
-  if (names.length === 0) {
-    return [];
-  }
-
-  const knownIngredients = await prisma.ingredient.findMany({
-    where: {
-      name: {
-        in: names,
-        mode: 'insensitive',
-      },
-    },
-    select: {
-      name: true,
-      icon: true,
-    },
-  });
-
-  const iconByName = new Map<string, string>(
-    knownIngredients.map((ing) => [ing.name.toLowerCase(), ing.icon]),
-  );
-
-  return rawIngredients
-    .map((item) => {
-      const name = item.name.trim();
-      const amount = typeof item.amount === 'string' ? item.amount.trim() : '';
-      return {
-        name,
-        icon: iconByName.get(name.toLowerCase()) ?? '',
-        ...(amount.length > 0 ? { amount } : {}),
-      };
-    })
-    .filter((item) => item.name.length > 0);
-};
-
 const mapSimpleIngredients = (rawIngredients: AiRecipeIngredient[]): IngredientDTO[] =>
   rawIngredients
     .map((item) => {
@@ -164,7 +122,6 @@ const mapSimpleIngredients = (rawIngredients: AiRecipeIngredient[]): IngredientD
       const amount = typeof item.amount === 'string' ? item.amount.trim() : '';
       return {
         name,
-        icon: '',
         ...(amount.length > 0 ? { amount } : {}),
       };
     })
@@ -266,7 +223,7 @@ const generateAndPersistForDate = async (date: string): Promise<StoredRecipeOfTh
     throw new Error('AI service returned an invalid Recipe of the Day payload');
   }
 
-  const ingredients = await enrichIngredientsWithIcons(generatedEn.ingredients ?? []);
+  const ingredients = mapSimpleIngredients(generatedEn.ingredients ?? []);
   const ingredientsHe = generatedHe
     ? mapSimpleIngredients(generatedHe.ingredients ?? [])
     : null;

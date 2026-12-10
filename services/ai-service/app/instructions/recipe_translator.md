@@ -10,4 +10,4 @@ Rules:
   - Every ingredient `amount` (including units like כוס, כף, כפית, גרם, מ"ל, יחידות)
   - Every step in `instructions`
 - Do NOT leave any title, ingredient, or instruction in English.
-- Preserve each ingredient's `icon` emoji and keep the exact same `healthScore` integer.
+- Keep the exact same `healthScore` integer.

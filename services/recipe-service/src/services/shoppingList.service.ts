@@ -25,7 +25,7 @@ const mapShoppingListItem = (item: {
   amount?: string | null;
   createdAt: Date;
   updatedAt: Date;
-  ingredient: { id: string; name: string; icon: string };
+  ingredient: { id: string; name: string };
 }) => ({
   id: item.id,
   checked: item.checked,
@@ -35,7 +35,6 @@ const mapShoppingListItem = (item: {
   ingredient: {
     id: item.ingredient.id,
     name: item.ingredient.name,
-    icon: item.ingredient.icon,
   },
 });
 

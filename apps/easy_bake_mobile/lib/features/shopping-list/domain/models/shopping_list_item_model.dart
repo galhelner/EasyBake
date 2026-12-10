@@ -2,18 +2,15 @@ class ShoppingListIngredientModel {
   const ShoppingListIngredientModel({
     required this.id,
     required this.name,
-    required this.icon,
   });
 
   final String id;
   final String name;
-  final String icon;
 
   factory ShoppingListIngredientModel.fromJson(Map<String, dynamic> json) {
     return ShoppingListIngredientModel(
       id: (json['id'] as String? ?? '').trim(),
       name: (json['name'] as String? ?? '').trim(),
-      icon: (json['icon'] as String? ?? '').trim(),
     );
   }
 }
@@ -39,7 +36,7 @@ class ShoppingListItemModel {
     final ingredientJson = json['ingredient'];
     final ingredient = ingredientJson is Map<String, dynamic>
         ? ShoppingListIngredientModel.fromJson(ingredientJson)
-        : const ShoppingListIngredientModel(id: '', name: '', icon: '');
+        : const ShoppingListIngredientModel(id: '', name: '');
 
     return ShoppingListItemModel(
       id: (json['id'] as String? ?? '').trim(),
