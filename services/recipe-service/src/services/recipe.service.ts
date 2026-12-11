@@ -2,7 +2,13 @@ import { readFile } from 'fs/promises';
 import axios from 'axios';
 import { resolve } from 'path';
 import prisma from '../lib/prismaClient';
-import { ensureIngredients, getIngredientDisplayName } from '../lib/dbHelpers';
+import {
+  containsHebrew,
+  ensureIngredients,
+  getIngredientDisplayName,
+  normalizeIngredientName,
+  type TranslatedIngredientPair,
+} from '../lib/dbHelpers';
 import { DEFAULT_RECIPE_IMAGE_URL, deleteImageByPublicUrl, uploadImage } from './storage.service';
 import logger from '../lib/logger';
 import { AppError } from '../utils/errors';
@@ -22,6 +28,7 @@ export interface IngredientDTO {
   name: string;
   nameHe?: string | null;
   amount?: string;
+  amountHe?: string | null;
 }
 
 export interface IngredientSuggestionDTO {
@@ -32,13 +39,37 @@ export interface IngredientSuggestionDTO {
 export interface RecipeDTO {
   id: string;
   title: string;
+  titleHe?: string | null;
   instructions: string[];
+  instructionsHe?: string[];
   healthScore: number;
   imageUrl: string;
   authorId: string;
   ingredients: IngredientDTO[];
   folderId?: string | null;
   recipeBy?: string | null;
+}
+
+interface AiTranslatedRecipePayload {
+  title: string;
+  instructions: string[];
+  ingredients: Array<{ name: string; amount?: string | null }>;
+  healthScore?: number;
+}
+
+interface TranslateRecipeApiResponse {
+  en?: AiTranslatedRecipePayload;
+  he?: AiTranslatedRecipePayload;
+}
+
+interface BilingualRecipeContent {
+  title: string;
+  titleHe: string | null;
+  instructions: string[];
+  instructionsHe: string[];
+  preTranslatedByInputName: Map<string, TranslatedIngredientPair>;
+  amountByInputName: Map<string, string | undefined>;
+  amountHeByInputName: Map<string, string | undefined>;
 }
 
 export interface RecipeInput {
@@ -49,6 +80,7 @@ export interface RecipeInput {
   healthScore?: number;
   folderId?: string | null;
   recipeBy?: string;
+  generateMissingInstructions?: boolean;
   file?: Express.Multer.File;
   removeImage?: boolean;
 }
@@ -66,8 +98,19 @@ const buildRecipeEmbeddingText = (
   ingredientNames: string[],
   instructions: string[],
   recipeBy?: string | null,
-): string =>
-  `Title: ${title}\nIngredients: ${ingredientNames.join(', ')}\nInstructions: ${instructions.join(' ')}${recipeBy ? `\nCreated by: ${recipeBy}` : ''}`;
+  titleHe?: string | null,
+  instructionsHe?: string[],
+): string => {
+  const sections = [
+    `Title: ${title}`,
+    ...(titleHe ? [`Hebrew Title: ${titleHe}`] : []),
+    `Ingredients: ${ingredientNames.join(', ')}`,
+    `Instructions: ${instructions.join(' ')}`,
+    ...(instructionsHe && instructionsHe.length > 0 ? [`Hebrew Instructions: ${instructionsHe.join(' ')}`] : []),
+    ...(recipeBy ? [`Created by: ${recipeBy}`] : []),
+  ];
+  return sections.join('\n');
+};
 
 const generateEmbedding = async (text: string): Promise<number[]> => {
   logger.info('Calling AI Service for: generate embedding');
@@ -125,7 +168,9 @@ const saveRecipeEmbedding = async (recipeId: string, embedding: number[]): Promi
 const mapRecipeToDTO = (recipe: any): RecipeDTO => ({
   id: recipe.id,
   title: recipe.title,
+  titleHe: recipe.titleHe ?? null,
   instructions: Array.isArray(recipe.instructions) ? recipe.instructions : [],
+  instructionsHe: Array.isArray(recipe.instructionsHe) ? recipe.instructionsHe : [],
   healthScore: recipe.healthScore,
   imageUrl: recipe.imageUrl ?? DEFAULT_RECIPE_IMAGE_URL,
   authorId: recipe.authorId,
@@ -136,6 +181,10 @@ const mapRecipeToDTO = (recipe: any): RecipeDTO => ({
       amount:
         typeof ri.amount === 'string' && ri.amount.trim().length > 0
           ? ri.amount.trim()
+          : undefined,
+      amountHe:
+        typeof ri.amountHe === 'string' && ri.amountHe.trim().length > 0
+          ? ri.amountHe.trim()
           : undefined,
     })) ?? [],
   folderId: recipe.folderId ?? null,
@@ -226,12 +275,123 @@ export const generateRecipeFromImage = async (filePath: string, mimeType: string
   }
 };
 
+const buildFallbackBilingualContent = (
+  title: string,
+  instructions: string[],
+  normalizedIngredients: NormalizedIngredient[],
+): BilingualRecipeContent => {
+  const amountByInputName = new Map<string, string | undefined>();
+  const amountHeByInputName = new Map<string, string | undefined>();
+  for (const item of normalizedIngredients) {
+    amountByInputName.set(item.name, item.amount);
+    if (item.amount && containsHebrew(item.amount)) {
+      amountHeByInputName.set(item.name, item.amount);
+    }
+  }
+
+  return {
+    title,
+    titleHe: containsHebrew(title) ? title : null,
+    instructions,
+    instructionsHe: instructions.some(containsHebrew) ? instructions : [],
+    preTranslatedByInputName: new Map(),
+    amountByInputName,
+    amountHeByInputName,
+  };
+};
+
+const translateRecipeBilingual = async (
+  title: string,
+  instructions: string[],
+  normalizedIngredients: NormalizedIngredient[],
+  healthScore: number,
+  generateMissingInstructions = false,
+): Promise<BilingualRecipeContent> => {
+  const fallback = buildFallbackBilingualContent(title, instructions, normalizedIngredients);
+
+  try {
+    const response = await axios.post<TranslateRecipeApiResponse>(
+      `${AI_SERVICE_BASE_URL}/translate-recipe`,
+      {
+        title,
+        instructions,
+        ingredients: normalizedIngredients.map((item) => ({
+          name: item.name,
+          amount: item.amount ?? null,
+        })),
+        healthScore,
+        generate_missing_instructions: generateMissingInstructions,
+      },
+      { timeout: 15000 },
+    );
+
+    const en = response.data?.en;
+    const he = response.data?.he;
+    if (
+      !en?.title?.trim()
+      || !he?.title?.trim()
+      || !Array.isArray(en.ingredients)
+      || !Array.isArray(he.ingredients)
+      || en.ingredients.length !== normalizedIngredients.length
+      || he.ingredients.length !== normalizedIngredients.length
+    ) {
+      return fallback;
+    }
+
+    const preTranslatedByInputName = new Map<string, TranslatedIngredientPair>();
+    const amountByInputName = new Map<string, string | undefined>();
+    const amountHeByInputName = new Map<string, string | undefined>();
+
+    for (let i = 0; i < normalizedIngredients.length; i += 1) {
+      const input = normalizedIngredients[i];
+      const enName = normalizeIngredientName(en.ingredients[i]?.name ?? '');
+      const heName = (he.ingredients[i]?.name ?? '').trim();
+      if (enName && heName) {
+        preTranslatedByInputName.set(input.name, { name: enName, nameHe: heName });
+      }
+
+      const enAmount = en.ingredients[i]?.amount?.trim();
+      const heAmount = he.ingredients[i]?.amount?.trim();
+      amountByInputName.set(input.name, enAmount || input.amount);
+      amountHeByInputName.set(input.name, heAmount || undefined);
+    }
+
+    const keepEmptyInstructions =
+      !generateMissingInstructions && instructions.every((step) => !step.trim());
+
+    return {
+      title: en.title.trim(),
+      titleHe: he.title.trim(),
+      instructions: keepEmptyInstructions
+        ? []
+        : Array.isArray(en.instructions) && en.instructions.length > 0
+          ? en.instructions.map((s) => s.trim()).filter(Boolean)
+          : instructions,
+      instructionsHe: keepEmptyInstructions
+        ? []
+        : Array.isArray(he.instructions) && he.instructions.length > 0
+          ? he.instructions.map((s) => s.trim()).filter(Boolean)
+          : [],
+      preTranslatedByInputName,
+      amountByInputName,
+      amountHeByInputName,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    logger.warn(`Recipe bilingual translation unavailable for "${title}": ${message}`);
+    return fallback;
+  }
+};
+
 const resolveUniqueRecipeIngredients = async (
   normalizedIngredients: NormalizedIngredient[],
-): Promise<Array<{ ingredientId: string; amount?: string }>> => {
+  preTranslatedByInputName?: Map<string, TranslatedIngredientPair>,
+  amountByInputName?: Map<string, string | undefined>,
+  amountHeByInputName?: Map<string, string | undefined>,
+): Promise<Array<{ ingredientId: string; amount?: string; amountHe?: string }>> => {
   const ingredientNames = normalizedIngredients.map((ingredient) => ingredient.name);
-  const resolvedIngredientsMap = await ensureIngredients(ingredientNames);
-  const uniqueIngredients: Array<{ ingredientId: string; amount?: string }> = [];
+  const resolvedIngredientsMap = await ensureIngredients(ingredientNames, preTranslatedByInputName);
+  const uniqueIngredients: Array<{ ingredientId: string; amount?: string; amountHe?: string }> = [];
   const seenIngredientIds = new Set<string>();
 
   for (const ingredient of normalizedIngredients) {
@@ -242,7 +402,8 @@ const resolveUniqueRecipeIngredients = async (
     seenIngredientIds.add(resolved.id);
     uniqueIngredients.push({
       ingredientId: resolved.id,
-      amount: ingredient.amount,
+      amount: amountByInputName?.get(ingredient.name) ?? ingredient.amount,
+      amountHe: amountHeByInputName?.get(ingredient.name),
     });
   }
 
@@ -257,6 +418,7 @@ export const createRecipe = async ({
   healthScore: clientHealthScore,
   folderId,
   recipeBy,
+  generateMissingInstructions = false,
   file,
 }: RecipeInput): Promise<RecipeDTO> => {
   const imageUrl = file ? await uploadImage(file) : DEFAULT_RECIPE_IMAGE_URL;
@@ -281,11 +443,26 @@ export const createRecipe = async ({
     resolvedRecipeBy = user?.displayName ?? user?.fullName ?? user?.email ?? 'User';
   }
 
-  const uniqueRecipeIngredients = await resolveUniqueRecipeIngredients(normalizedIngredients);
-
-  const createData: any = {
+  const bilingual = await translateRecipeBilingual(
     title,
     instructions,
+    normalizedIngredients,
+    healthScore,
+    generateMissingInstructions,
+  );
+
+  const uniqueRecipeIngredients = await resolveUniqueRecipeIngredients(
+    normalizedIngredients,
+    bilingual.preTranslatedByInputName,
+    bilingual.amountByInputName,
+    bilingual.amountHeByInputName,
+  );
+
+  const createData: any = {
+    title: bilingual.title,
+    titleHe: bilingual.titleHe,
+    instructions: bilingual.instructions,
+    instructionsHe: bilingual.instructionsHe,
     healthScore,
     folder: folderId ? { connect: { id: folderId } } : undefined,
     recipeBy: resolvedRecipeBy,
@@ -300,6 +477,7 @@ export const createRecipe = async ({
     ingredients: {
       create: uniqueRecipeIngredients.map((item) => ({
         amount: item.amount,
+        amountHe: item.amountHe,
         ingredient: {
           connect: { id: item.ingredientId },
         },
@@ -320,7 +498,14 @@ export const createRecipe = async ({
   });
 
   try {
-    const embeddingText = buildRecipeEmbeddingText(title, ingredientNames, instructions, resolvedRecipeBy);
+    const embeddingText = buildRecipeEmbeddingText(
+      bilingual.title,
+      ingredientNames,
+      bilingual.instructions,
+      resolvedRecipeBy,
+      bilingual.titleHe,
+      bilingual.instructionsHe,
+    );
     const embedding = await generateEmbedding(embeddingText);
     await saveRecipeEmbedding(createdRecipe.id, embedding);
   } catch (embeddingError) {
@@ -467,6 +652,66 @@ export const getRecipeById = async (id: string): Promise<RecipeDTO> => {
   return mapRecipeToDTO(recipe);
 };
 
+const stringArraysMatch = (a: string[], b: string[]): boolean =>
+  a.length === b.length && a.every((item, idx) => item.trim() === (b[idx] ?? '').trim());
+
+const didRecipeContentChange = (
+  existingRecipe: {
+    title: string;
+    titleHe: string | null;
+    instructions: string[];
+    instructionsHe: string[];
+    ingredients: Array<{
+      amount: string | null;
+      amountHe: string | null;
+      ingredient: { name: string | null; nameHe: string | null };
+    }>;
+  },
+  title: string,
+  instructions: string[],
+  normalizedIngredients: NormalizedIngredient[],
+): boolean => {
+  const trimmedTitle = title.trim();
+  const titleMatches =
+    trimmedTitle === existingRecipe.title.trim()
+    || (Boolean(existingRecipe.titleHe) && trimmedTitle === existingRecipe.titleHe?.trim());
+  if (!titleMatches) {
+    return true;
+  }
+
+  const instructionsMatch =
+    stringArraysMatch(instructions, existingRecipe.instructions)
+    || (existingRecipe.instructionsHe.length > 0
+      && stringArraysMatch(instructions, existingRecipe.instructionsHe));
+  if (!instructionsMatch) {
+    return true;
+  }
+
+  if (normalizedIngredients.length !== existingRecipe.ingredients.length) {
+    return true;
+  }
+
+  for (const incoming of normalizedIngredients) {
+    const matched = existingRecipe.ingredients.find((existingItem) => {
+      const enName = existingItem.ingredient.name?.trim().toLowerCase();
+      const heName = existingItem.ingredient.nameHe?.trim().toLowerCase();
+      return incoming.name === enName || incoming.name === heName;
+    });
+    if (!matched) {
+      return true;
+    }
+
+    const incomingAmount = (incoming.amount ?? '').trim();
+    const existingAmount = (matched.amount ?? '').trim();
+    const existingAmountHe = (matched.amountHe ?? '').trim();
+    if (incomingAmount !== existingAmount && incomingAmount !== existingAmountHe) {
+      return true;
+    }
+  }
+
+  return false;
+};
+
 export const updateRecipe = async (
   id: string,
   {
@@ -477,6 +722,7 @@ export const updateRecipe = async (
     healthScore: clientHealthScore,
     folderId,
     recipeBy,
+    generateMissingInstructions = false,
     file,
     removeImage,
   }: RecipeInput,
@@ -490,7 +736,24 @@ export const updateRecipe = async (
     },
     select: {
       id: true,
+      title: true,
+      titleHe: true,
+      instructions: true,
+      instructionsHe: true,
       imageUrl: true,
+      ingredients: {
+        select: {
+          ingredientId: true,
+          amount: true,
+          amountHe: true,
+          ingredient: {
+            select: {
+              name: true,
+              nameHe: true,
+            },
+          },
+        },
+      },
     },
   });
 
@@ -516,15 +779,54 @@ export const updateRecipe = async (
       ? DEFAULT_RECIPE_IMAGE_URL
       : existingRecipe.imageUrl ?? DEFAULT_RECIPE_IMAGE_URL;
 
-  const uniqueRecipeIngredients = await resolveUniqueRecipeIngredients(normalizedIngredients);
+  const contentChanged = didRecipeContentChange(
+    existingRecipe,
+    title,
+    instructions,
+    normalizedIngredients,
+  );
+
+  let nextTitle = existingRecipe.title;
+  let nextTitleHe = existingRecipe.titleHe;
+  let nextInstructions = existingRecipe.instructions;
+  let nextInstructionsHe = existingRecipe.instructionsHe;
+  let uniqueRecipeIngredients: Array<{ ingredientId: string; amount?: string; amountHe?: string }>;
+
+  if (contentChanged || !existingRecipe.titleHe || (generateMissingInstructions && instructions.length === 0)) {
+    const bilingual = await translateRecipeBilingual(
+      title,
+      instructions,
+      normalizedIngredients,
+      healthScore,
+      generateMissingInstructions,
+    );
+    nextTitle = bilingual.title;
+    nextTitleHe = bilingual.titleHe;
+    nextInstructions = bilingual.instructions;
+    nextInstructionsHe = bilingual.instructionsHe;
+    uniqueRecipeIngredients = await resolveUniqueRecipeIngredients(
+      normalizedIngredients,
+      bilingual.preTranslatedByInputName,
+      bilingual.amountByInputName,
+      bilingual.amountHeByInputName,
+    );
+  } else {
+    uniqueRecipeIngredients = existingRecipe.ingredients.map((item) => ({
+      ingredientId: item.ingredientId,
+      amount: item.amount ?? undefined,
+      amountHe: item.amountHe ?? undefined,
+    }));
+  }
 
   const updatedRecipe = await prisma.recipe.update({
     where: {
       id: existingRecipe.id,
     },
     data: {
-      title,
-      instructions,
+      title: nextTitle,
+      titleHe: nextTitleHe,
+      instructions: nextInstructions,
+      instructionsHe: nextInstructionsHe,
       healthScore,
       imageUrl,
       folder: folderId !== undefined ? (folderId ? { connect: { id: folderId } } : { disconnect: true }) : undefined,
@@ -533,6 +835,7 @@ export const updateRecipe = async (
         deleteMany: {},
         create: uniqueRecipeIngredients.map((item) => ({
           amount: item.amount,
+          amountHe: item.amountHe,
           ingredient: {
             connect: { id: item.ingredientId },
           },
@@ -549,7 +852,14 @@ export const updateRecipe = async (
   });
 
   try {
-    const embeddingText = buildRecipeEmbeddingText(title, ingredientNames, instructions, updatedRecipe.recipeBy);
+    const embeddingText = buildRecipeEmbeddingText(
+      nextTitle,
+      ingredientNames,
+      nextInstructions,
+      updatedRecipe.recipeBy,
+      nextTitleHe,
+      nextInstructionsHe,
+    );
     const embedding = await generateEmbedding(embeddingText);
     await saveRecipeEmbedding(updatedRecipe.id, embedding);
   } catch (embeddingError) {

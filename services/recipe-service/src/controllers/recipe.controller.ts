@@ -127,6 +127,7 @@ const createRecipeSchema = z.object({
   ),
   folderId: z.string().uuid().optional().nullable(),
   recipeBy: z.string().trim().optional(),
+  generateMissingInstructions: z.preprocess(parseBooleanish, z.boolean().optional()).optional(),
 }).strict();
 
 const semanticSearchSchema = z.object({
@@ -215,6 +216,7 @@ export const createRecipe = async (
       healthScore: parsed.data.healthScore,
       folderId: parsed.data.folderId,
       recipeBy: parsed.data.recipeBy,
+      generateMissingInstructions: parsed.data.generateMissingInstructions,
       file: req.file,
     });
 
@@ -338,6 +340,7 @@ export const updateRecipe = async (
       healthScore: parsed.data.healthScore,
       folderId: parsed.data.folderId,
       recipeBy: parsed.data.recipeBy,
+      generateMissingInstructions: parsed.data.generateMissingInstructions,
       file: req.file,
       removeImage: parsed.data.remove_image,
     });

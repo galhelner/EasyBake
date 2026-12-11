@@ -281,8 +281,10 @@ describe('recipe controller', () => {
 
 		await controller.createRecipe(req, res);
 
-		expect(mockAxiosPost).toHaveBeenCalledTimes(1);
-		expect(mockAxiosPost.mock.calls[0][0]).toContain('/embeddings');
+		const calledUrls = mockAxiosPost.mock.calls.map((call) => String(call[0]));
+		expect(calledUrls.some((url) => url.includes('/analyze-health-score'))).toBe(false);
+		expect(calledUrls.some((url) => url.includes('/translate-recipe'))).toBe(true);
+		expect(calledUrls.some((url) => url.includes('/embeddings'))).toBe(true);
 		expect(mockPrismaRecipeCreate).toHaveBeenCalledWith(
 			expect.objectContaining({
 				data: expect.objectContaining({

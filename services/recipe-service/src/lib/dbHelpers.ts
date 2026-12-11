@@ -11,7 +11,7 @@ export interface ResolvedIngredient {
   nameHe: string | null;
 }
 
-interface TranslatedIngredientPair {
+export interface TranslatedIngredientPair {
   name: string;
   nameHe: string;
 }
@@ -159,6 +159,7 @@ const upsertTranslatedIngredient = async (
 
 export const ensureIngredients = async (
   ingredientNames: string[],
+  preTranslatedByInputName?: Map<string, TranslatedIngredientPair>,
 ): Promise<Map<string, ResolvedIngredient>> => {
   const uniqueNormalized = Array.from(
     new Set(ingredientNames.map(normalizeIngredientName).filter(Boolean)),
@@ -186,11 +187,25 @@ export const ensureIngredients = async (
     return resolvedMap;
   }
 
-  const translatedPairs = await translateIngredientsViaAi(unmatched);
+  const needsAiTranslation: string[] = [];
+  for (const name of unmatched) {
+    if (!preTranslatedByInputName?.has(name)) {
+      needsAiTranslation.push(name);
+    }
+  }
 
-  for (let i = 0; i < unmatched.length; i += 1) {
-    const inputName = unmatched[i];
-    const translated = translatedPairs?.[i];
+  const aiTranslatedPairs =
+    needsAiTranslation.length > 0 ? await translateIngredientsViaAi(needsAiTranslation) : [];
+  const aiByInputName = new Map<string, TranslatedIngredientPair>();
+  for (let i = 0; i < needsAiTranslation.length; i += 1) {
+    const pair = aiTranslatedPairs?.[i];
+    if (pair) {
+      aiByInputName.set(needsAiTranslation[i], pair);
+    }
+  }
+
+  for (const inputName of unmatched) {
+    const translated = preTranslatedByInputName?.get(inputName) ?? aiByInputName.get(inputName);
 
     const candidateName =
       translated?.name || (containsHebrew(inputName) ? null : inputName);

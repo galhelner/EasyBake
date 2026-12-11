@@ -412,6 +412,7 @@ export const internalSearchRecipes = async (authId: string, embedding: number[])
   return recipes.map((recipe) => ({
     id: recipe.id,
     title: recipe.title,
+    titleHe: recipe.titleHe ?? null,
     healthScore: recipe.healthScore,
     imageUrl: recipe.imageUrl || 'https://images.unsplash.com/photo-1495521821757-a1efb6729352?w=300&h=200',
     ingredients: recipe.ingredients?.map((ri: any) => getIngredientDisplayName(ri.ingredient)) || [],
