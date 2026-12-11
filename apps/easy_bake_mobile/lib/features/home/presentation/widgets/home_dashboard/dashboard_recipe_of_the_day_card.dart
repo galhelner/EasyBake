@@ -12,7 +12,6 @@ class DashboardRecipeOfTheDayCard extends StatelessWidget {
     required this.recipeAsync,
     required this.showHealthBadge,
     required this.isSaving,
-    this.isSaved = false,
     required this.onViewRecipe,
     required this.onSaveRecipe,
     required this.onRetry,
@@ -21,7 +20,6 @@ class DashboardRecipeOfTheDayCard extends StatelessWidget {
   final AsyncValue<RecipeModel> recipeAsync;
   final bool showHealthBadge;
   final bool isSaving;
-  final bool isSaved;
   final ValueChanged<RecipeModel> onViewRecipe;
   final ValueChanged<RecipeModel> onSaveRecipe;
   final VoidCallback onRetry;
@@ -46,7 +44,6 @@ class DashboardRecipeOfTheDayCard extends StatelessWidget {
           recipe: recipe,
           showHealthBadge: showHealthBadge,
           isSaving: isSaving,
-          isSaved: isSaved,
           onViewRecipe: () => onViewRecipe(recipe),
           onSaveRecipe: () => onSaveRecipe(recipe),
         ),
@@ -143,7 +140,6 @@ class _RecipeOfTheDayContent extends StatelessWidget {
     required this.recipe,
     required this.showHealthBadge,
     required this.isSaving,
-    required this.isSaved,
     required this.onViewRecipe,
     required this.onSaveRecipe,
   });
@@ -151,7 +147,6 @@ class _RecipeOfTheDayContent extends StatelessWidget {
   final RecipeModel recipe;
   final bool showHealthBadge;
   final bool isSaving;
-  final bool isSaved;
   final VoidCallback onViewRecipe;
   final VoidCallback onSaveRecipe;
 
@@ -292,29 +287,21 @@ class _RecipeOfTheDayContent extends StatelessWidget {
                       child: Container(
                         height: 42,
                         decoration: BoxDecoration(
-                          gradient: isSaved
-                              ? const LinearGradient(
-                                  colors: [Color(0xFFEAF7EE), Color(0xFFDDF3E4)],
-                                  begin: AlignmentDirectional.topStart,
-                                  end: AlignmentDirectional.bottomEnd,
-                                )
-                              : const LinearGradient(
-                                  colors: [Color(0xFFEAF3FD), Color(0xFFDDEBFF)],
-                                  begin: AlignmentDirectional.topStart,
-                                  end: AlignmentDirectional.bottomEnd,
-                                ),
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFEAF3FD), Color(0xFFDDEBFF)],
+                            begin: AlignmentDirectional.topStart,
+                            end: AlignmentDirectional.bottomEnd,
+                          ),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: isSaved
-                                ? const Color(0xFF81C784).withValues(alpha: 0.7)
-                                : const Color(0xFF8BB3D6).withValues(alpha: 0.55),
+                            color: const Color(0xFF8BB3D6).withValues(alpha: 0.55),
                           ),
                         ),
                         child: Material(
                           color: Colors.transparent,
                           borderRadius: BorderRadius.circular(12),
                           child: InkWell(
-                            onTap: (isSaving || isSaved) ? null : onSaveRecipe,
+                            onTap: isSaving ? null : onSaveRecipe,
                             borderRadius: BorderRadius.circular(12),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -329,27 +316,19 @@ class _RecipeOfTheDayContent extends StatelessWidget {
                                     ),
                                   )
                                 else
-                                  Icon(
-                                    isSaved
-                                        ? Icons.bookmark_added_rounded
-                                        : Icons.bookmark_add_outlined,
+                                  const Icon(
+                                    Icons.bookmark_add_outlined,
                                     size: 18,
-                                    color: isSaved
-                                        ? const Color(0xFF2E7D32)
-                                        : const Color(0xFF2F5D7E),
+                                    color: Color(0xFF2F5D7E),
                                   ),
                                 const SizedBox(width: 6),
                                 Flexible(
                                   child: Text(
-                                    isSaved
-                                        ? l10n.recipeOfTheDaySavedButton
-                                        : l10n.recipeOfTheDaySaveButton,
+                                    l10n.recipeOfTheDaySaveButton,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: isSaved
-                                          ? const Color(0xFF2E7D32)
-                                          : const Color(0xFF0F3559),
+                                    style: const TextStyle(
+                                      color: Color(0xFF0F3559),
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
                                     ),

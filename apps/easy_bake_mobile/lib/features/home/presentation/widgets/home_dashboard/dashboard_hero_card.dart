@@ -135,10 +135,16 @@ class DashboardHeroCard extends StatelessWidget {
         icon: Icons.wb_sunny_rounded,
       );
     }
-    if (hour >= 12 && hour < 18) {
+    if (hour >= 12 && hour < 15) {
       return (
         label: l10n.dashboardGreetingAfternoon,
         icon: Icons.light_mode_rounded,
+      );
+    }
+    if (hour >= 15 && hour < 18) {
+      return (
+        label: l10n.dashboardGreetingLateAfternoon,
+        icon: Icons.wb_twilight_rounded,
       );
     }
     return (

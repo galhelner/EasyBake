@@ -32,8 +32,8 @@ class RecipeListHeader extends ConsumerWidget {
               if (showSearch) ...[
                 const _ViewTogglePill(),
                 const SizedBox(width: 10),
-                _CreateFolderButton(onPressed: onCreateFolder),
               ],
+              _CreateFolderButton(onPressed: onCreateFolder),
               const Spacer(),
               _AddRecipeButton(onPressed: onCreateRecipe),
             ],

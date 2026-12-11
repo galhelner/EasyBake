@@ -12,7 +12,7 @@ class BottomActions extends StatelessWidget {
     return SizedBox(
       width: MediaQuery.of(context).size.width - 40,
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
+        mainAxisAlignment: MainAxisAlignment.start,
         children: [
           AiChefChatButton(onTap: onAiCreate),
         ],

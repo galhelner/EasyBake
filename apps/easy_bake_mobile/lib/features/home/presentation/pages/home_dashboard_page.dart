@@ -42,7 +42,6 @@ class HomeDashboardPage extends ConsumerStatefulWidget {
 
 class _HomeDashboardPageState extends ConsumerState<HomeDashboardPage> {
   bool _isSavingDailyRecipe = false;
-  String? _savedDailyRecipeId;
 
   Future<void> _saveDailyRecipeToFolder(RecipeModel recipe) async {
     if (_isSavingDailyRecipe) {
@@ -77,9 +76,6 @@ class _HomeDashboardPageState extends ConsumerState<HomeDashboardPage> {
       if (!mounted) {
         return;
       }
-      setState(() {
-        _savedDailyRecipeId = recipe.id;
-      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(l10n.recipeOfTheDaySavedSuccess(recipe.title)),
@@ -147,7 +143,7 @@ class _HomeDashboardPageState extends ConsumerState<HomeDashboardPage> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF6FAFF),
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       floatingActionButton: Padding(
         padding: const EdgeInsetsDirectional.only(bottom: 2),
         child: AiChefChatButton(onTap: widget.onOpenAiChefChat),
@@ -186,18 +182,6 @@ class _HomeDashboardPageState extends ConsumerState<HomeDashboardPage> {
                       recipeAsync: recipeOfTheDayAsync,
                       showHealthBadge: isHealthyModeEnabled,
                       isSaving: _isSavingDailyRecipe,
-                      isSaved: recipeOfTheDayAsync.asData?.value != null &&
-                          (_savedDailyRecipeId ==
-                                  recipeOfTheDayAsync.asData!.value.id ||
-                              recipes.any((saved) {
-                                final daily = recipeOfTheDayAsync.asData!.value;
-                                return saved.title.trim().toLowerCase() ==
-                                        daily.title.trim().toLowerCase() &&
-                                    (saved.recipeBy ?? '')
-                                            .trim()
-                                            .toLowerCase() ==
-                                        'chef pierre';
-                              })),
                       onViewRecipe: (dailyRecipe) {
                         Navigator.of(context).push(
                           MaterialPageRoute(
