@@ -24,10 +24,12 @@ model User {
 }
 
 model Recipe {
-  id           String             @id @default(uuid())
-  title        String
-  instructions String[]
-  healthScore  Int
+  id             String             @id @default(uuid())
+  title          String
+  titleHe        String?
+  instructions   String[]
+  instructionsHe String[]           @default([])
+  healthScore    Int
   embedding    Unsupported("vector(768)")?
   imageUrl     String?            @default("https://cdmkszvzdkromgqzexec.supabase.co/storage/v1/object/public/recipe-images/default-recipe.jpg")
   recipeBy     String?            @map("recipe_by")
@@ -68,6 +70,7 @@ model RecipeIngredient {
   recipeId     String
   ingredientId String
   amount       String?
+  amountHe     String?
 
   recipe       Recipe     @relation(fields: [recipeId], references: [id])
   ingredient   Ingredient @relation(fields: [ingredientId], references: [id])
