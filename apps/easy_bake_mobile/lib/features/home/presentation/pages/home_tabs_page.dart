@@ -55,7 +55,8 @@ class _HomeTabsPageState extends ConsumerState<HomeTabsPage> {
           );
 
           if (savedRecipe != null && context.mounted) {
-            notifyRecipeSaved(savedRecipe.title);
+            final localeCode = Localizations.localeOf(context).languageCode;
+            notifyRecipeSaved(savedRecipe.localizedTitle(localeCode));
           }
         });
       },

@@ -34,8 +34,11 @@ class RecipeListContent extends ConsumerWidget {
         ? recipes.where((recipe) => recipe.folderId == currentFolderId).toList()
         : recipes
             .where(
-              (recipe) =>
-                  recipe.title.toLowerCase().contains(query.toLowerCase()),
+              (recipe) {
+                final normalizedQuery = query.toLowerCase();
+                return recipe.title.toLowerCase().contains(normalizedQuery) ||
+                    (recipe.titleHe?.toLowerCase().contains(normalizedQuery) ?? false);
+              },
             )
             .toList();
 

@@ -5,7 +5,10 @@ async function loadShoppingListService() {
 
 	const mockUserFindUnique = jest.fn();
 	const mockUserCreate = jest.fn();
-	const mockIngredientUpsert = jest.fn();
+	const mockIngredientFindMany = jest.fn();
+	const mockIngredientFindFirst = jest.fn();
+	const mockIngredientCreate = jest.fn();
+	const mockIngredientUpdate = jest.fn();
 	const mockShoppingListFindMany = jest.fn();
 	const mockShoppingListUpsert = jest.fn();
 	const mockShoppingListFindFirst = jest.fn();
@@ -22,7 +25,10 @@ async function loadShoppingListService() {
 				create: mockUserCreate,
 			},
 			ingredient: {
-				upsert: mockIngredientUpsert,
+				findMany: mockIngredientFindMany,
+				findFirst: mockIngredientFindFirst,
+				create: mockIngredientCreate,
+				update: mockIngredientUpdate,
 			},
 			shoppingListItem: {
 				findMany: mockShoppingListFindMany,
@@ -40,7 +46,10 @@ async function loadShoppingListService() {
 	return {
 		service,
 		mockUserFindUnique,
-		mockIngredientUpsert,
+		mockIngredientFindMany,
+		mockIngredientFindFirst,
+		mockIngredientCreate,
+		mockIngredientUpdate,
 		mockShoppingListFindMany,
 		mockShoppingListUpsert,
 		mockShoppingListFindFirst,
@@ -58,18 +67,24 @@ afterEach(() => {
 
 describe('shoppingList.service', () => {
 	it('creates or upserts a shopping list item with normalized ingredient name', async () => {
-		const { service, mockUserFindUnique, mockIngredientUpsert, mockShoppingListUpsert } =
-			await loadShoppingListService();
+		const {
+			service,
+			mockUserFindUnique,
+			mockIngredientFindMany,
+			mockShoppingListUpsert,
+		} = await loadShoppingListService();
 		const now = new Date();
 		(mockUserFindUnique as any).mockResolvedValue({ id: 'user-1' });
-		(mockIngredientUpsert as any).mockResolvedValue({ id: 'ing-1', name: 'sugar' });
+		(mockIngredientFindMany as any).mockResolvedValue([
+			{ id: 'ing-1', name: 'sugar', nameHe: 'סוכר' },
+		]);
 		(mockShoppingListUpsert as any).mockResolvedValue({
 			id: 'item-1',
 			checked: false,
 			amount: '2 cups',
 			createdAt: now,
 			updatedAt: now,
-			ingredient: { id: 'ing-1', name: 'sugar' },
+			ingredient: { id: 'ing-1', name: 'sugar', nameHe: 'סוכר' },
 		});
 
 		const result = await service.createShoppingListItem({
@@ -78,8 +93,10 @@ describe('shoppingList.service', () => {
 			amount: '2 cups',
 		});
 
-		expect(mockIngredientUpsert).toHaveBeenCalledWith(
-			expect.objectContaining({ where: { name: 'sugar' } }),
+		expect(mockIngredientFindMany).toHaveBeenCalledWith(
+			expect.objectContaining({
+				where: { OR: [{ name: { in: ['sugar'] } }, { nameHe: { in: ['sugar'] } }] },
+			}),
 		);
 		expect(result).toEqual({
 			id: 'item-1',
@@ -87,7 +104,7 @@ describe('shoppingList.service', () => {
 			amount: '2 cups',
 			createdAt: now,
 			updatedAt: now,
-			ingredient: { id: 'ing-1', name: 'sugar' },
+			ingredient: { id: 'ing-1', name: 'sugar', nameHe: 'סוכר' },
 		});
 	});
 

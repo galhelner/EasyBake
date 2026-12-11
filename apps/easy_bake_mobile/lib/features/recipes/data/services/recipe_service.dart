@@ -49,9 +49,11 @@ class RecipeService {
   Future<RecipeModel> createRecipe(
     RecipeModel recipe, {
     bool reuseExistingHealthScore = false,
+    bool generateMissingInstructions = false,
   }) async {
     final createData = recipe.toCreateJson(
       includeHealthScore: reuseExistingHealthScore,
+      generateMissingInstructions: generateMissingInstructions,
     );
     final response = await _dio.post(
       '/recipes',
@@ -172,8 +174,11 @@ class RecipeService {
     String id,
     RecipeModel recipe, {
     bool removeExistingImage = false,
+    bool generateMissingInstructions = false,
   }) async {
-    final updateData = recipe.toCreateJson();
+    final updateData = recipe.toCreateJson(
+      generateMissingInstructions: generateMissingInstructions,
+    );
     if (removeExistingImage) {
       updateData['remove_image'] = true;
     }
@@ -192,11 +197,13 @@ class RecipeService {
     RecipeModel recipe, {
     String? imageFilePath,
     bool reuseExistingHealthScore = false,
+    bool generateMissingInstructions = false,
   }) async {
     if (imageFilePath == null || imageFilePath.isEmpty) {
       return createRecipe(
         recipe,
         reuseExistingHealthScore: reuseExistingHealthScore,
+        generateMissingInstructions: generateMissingInstructions,
       );
     }
 
@@ -205,11 +212,13 @@ class RecipeService {
       return createRecipe(
         recipe,
         reuseExistingHealthScore: reuseExistingHealthScore,
+        generateMissingInstructions: generateMissingInstructions,
       );
     }
 
     final createData = recipe.toCreateJson(
       includeHealthScore: reuseExistingHealthScore,
+      generateMissingInstructions: generateMissingInstructions,
     );
     final instructions = (createData['instructions'] as List<dynamic>?) ?? [];
     final ingredients = (createData['ingredients'] as List<dynamic>?) ?? [];
@@ -222,6 +231,7 @@ class RecipeService {
       'ingredients': jsonEncode(ingredients),
       if (createData.containsKey('healthScore'))
         'healthScore': createData['healthScore'],
+      if (generateMissingInstructions) 'generateMissingInstructions': 'true',
       'image': await MultipartFile.fromFile(imageFile.path, filename: fileName),
     });
 
@@ -266,17 +276,30 @@ class RecipeService {
     RecipeModel recipe, {
     String? imageFilePath,
     bool removeExistingImage = false,
+    bool generateMissingInstructions = false,
   }) async {
     if (imageFilePath == null || imageFilePath.isEmpty) {
-      return updateRecipe(id, recipe, removeExistingImage: removeExistingImage);
+      return updateRecipe(
+        id,
+        recipe,
+        removeExistingImage: removeExistingImage,
+        generateMissingInstructions: generateMissingInstructions,
+      );
     }
 
     final imageFile = File(imageFilePath);
     if (!await imageFile.exists()) {
-      return updateRecipe(id, recipe, removeExistingImage: removeExistingImage);
+      return updateRecipe(
+        id,
+        recipe,
+        removeExistingImage: removeExistingImage,
+        generateMissingInstructions: generateMissingInstructions,
+      );
     }
 
-    final updateData = recipe.toCreateJson();
+    final updateData = recipe.toCreateJson(
+      generateMissingInstructions: generateMissingInstructions,
+    );
     final instructions = (updateData['instructions'] as List<dynamic>?) ?? [];
     final ingredients = (updateData['ingredients'] as List<dynamic>?) ?? [];
     final fileName = imageFile.path.split(RegExp(r'[\\/]')).last;
@@ -287,6 +310,7 @@ class RecipeService {
       'instructions': jsonEncode(instructions),
       'ingredients': jsonEncode(ingredients),
       if (removeExistingImage) 'remove_image': 'true',
+      if (generateMissingInstructions) 'generateMissingInstructions': 'true',
       'image': await MultipartFile.fromFile(imageFile.path, filename: fileName),
     });
 

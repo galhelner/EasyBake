@@ -260,18 +260,23 @@ class _IngredientEditorDialogState extends State<IngredientEditorDialog> {
                                 separatorBuilder: (_, index) => const Divider(height: 1, color: Color(0xFFE4EBF2)),
                                 itemBuilder: (context, index) {
                                   final suggestion = _suggestions[index];
+                                  final localizedSuggestionName = suggestion
+                                      .localizedName(
+                                        Localizations.localeOf(context)
+                                            .languageCode,
+                                      );
                                   return Material(
                                     color: Colors.transparent,
                                     child: ListTile(
                                       dense: true,
                                       contentPadding: const EdgeInsets.symmetric(horizontal: 10),
                                       title: Text(
-                                        suggestion.name,
+                                        localizedSuggestionName,
                                         style: const TextStyle(fontSize: 12, color: Color(0xFF17324B), fontWeight: FontWeight.w600),
                                       ),
                                       onTap: () {
                                         _debounce?.cancel();
-                                        final textValue = suggestion.name;
+                                        final textValue = localizedSuggestionName;
                                         _nameController.text = textValue;
                                         _nameController.selection = TextSelection.collapsed(
                                           offset: textValue.length,

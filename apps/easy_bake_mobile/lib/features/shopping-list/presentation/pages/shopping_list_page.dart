@@ -68,9 +68,10 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
 
   Future<void> _editItem(ShoppingListItemModel item) async {
     final l10n = AppLocalizations.of(context)!;
+    final localeCode = Localizations.localeOf(context).languageCode;
     await _showEditorDialog(
       title: l10n.shoppingListEditItemTitle,
-      initialName: item.ingredient.name,
+      initialName: item.ingredient.localizedName(localeCode),
       initialAmount: item.amount ?? '',
       confirmLabel: l10n.saveButtonLabel,
       onConfirm: (ingredientName, amount) async {

@@ -379,7 +379,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get noRecipesYetSubtitle =>
-      'לחץ על כפתור + כדי להוסיף את המתכון הראשון שלך, או השתמש ב-AI כדי ליצור אחד עבורך.';
+      'לחץ על כפתור ההוספה כדי להוסיף את המתכון הראשון שלך, או בקש משף פייר ליצור אחד עבורך.';
 
   @override
   String get viewButtonLabel => 'צפייה';
@@ -851,7 +851,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get healthyBadgeLabel => 'בריא';
 
   @override
-  String get averageBadgeLabel => 'בינוני';
+  String get averageBadgeLabel => 'בריא במידה';
 
   @override
   String get unhealthyBadgeLabel => 'לא בריא';
@@ -905,7 +905,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get emptyFolderSubtitle =>
-      'לחץ על כפתור ה-+ כדי להוסיף מתכון או ליצור תת-תיקייה.';
+      'לחץ על כפתור ההוספה כדי להוסיף מתכון או ליצור תת-תיקייה.';
 
   @override
   String get moveButtonLabel => 'העבר';
@@ -1044,6 +1044,9 @@ class AppLocalizationsHe extends AppLocalizations {
   String get dashboardGreetingAfternoon => 'צהריים טובים';
 
   @override
+  String get dashboardGreetingLateAfternoon => 'אחר הצהריים טובים';
+
+  @override
   String get dashboardGreetingEvening => 'ערב טוב';
 
   @override
@@ -1104,4 +1107,20 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get recipeOfTheDayUnavailable =>
       'לא ניתן לטעון את מתכון היום. משוך למטה לרענון.';
+
+  @override
+  String get searchingIngredients => 'מחפש מרכיבים...';
+
+  @override
+  String get missingInstructionsDialogTitle => 'לא נוספו הוראות הכנה';
+
+  @override
+  String get missingInstructionsDialogBody =>
+      'האם תרצה שהשף פייר יסיק ויכתוב עבורך את הוראות ההכנה מתוך שם המתכון והמרכיבים?';
+
+  @override
+  String get letPierreWriteInstructions => 'סומך על פייר';
+
+  @override
+  String get keepWithoutInstructions => 'לא, שמור בלי';
 }

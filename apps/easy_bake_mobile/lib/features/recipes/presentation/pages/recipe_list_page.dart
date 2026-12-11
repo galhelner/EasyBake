@@ -11,7 +11,7 @@ import '../../../ai-chat/presentation/pages/ai_chef_chat_popup_page.dart';
 import '../../data/services/recipe_service.dart';
 import '../../domain/models/recipe_model.dart';
 import '../../presentation/providers/recipe_providers.dart';
-import '../widgets/bottom_actions.dart';
+import '../widgets/ai_chef_chat_button.dart';
 import '../widgets/load_error_sliver.dart';
 import '../widgets/recipe_creation_modal.dart';
 import '../widgets/recipe_create_loading_dialog.dart';
@@ -334,13 +334,11 @@ class _RecipeListPageState extends ConsumerState<RecipeListPage> {
       _disarmLoadingWatchdog();
     }
 
-    final bottomActions = widget.showBottomActions
-        ? Positioned(
-            left: 20,
-            right: 20,
-            bottom: fixedMediaQuery.padding.bottom + 12,
-            child: BottomActions(
-              onAiCreate: () {
+    final floatingChatButton = widget.showBottomActions
+        ? Padding(
+            padding: const EdgeInsetsDirectional.only(bottom: 2),
+            child: AiChefChatButton(
+              onTap: () {
                 unawaited(
                   showAiChefChatPopup(
                     context,
@@ -357,7 +355,11 @@ class _RecipeListPageState extends ConsumerState<RecipeListPage> {
                         );
 
                         if (savedRecipe != null && context.mounted) {
-                          notifyRecipeSaved(savedRecipe.title);
+                          final localeCode =
+                              Localizations.localeOf(context).languageCode;
+                          notifyRecipeSaved(
+                            savedRecipe.localizedTitle(localeCode),
+                          );
                         }
                       });
                     },
@@ -387,6 +389,8 @@ class _RecipeListPageState extends ConsumerState<RecipeListPage> {
         child: Scaffold(
           backgroundColor: const Color(0xFFEDF1F6),
           resizeToAvoidBottomInset: false,
+          floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
+          floatingActionButton: floatingChatButton,
           body: GestureDetector(
             behavior: HitTestBehavior.translucent,
             onTap: () => FocusScope.of(context).unfocus(),
@@ -461,7 +465,6 @@ class _RecipeListPageState extends ConsumerState<RecipeListPage> {
                   ),
                 ),
               ),
-              bottomActions ?? const SizedBox.shrink(),
             ],
           ),
         ),

@@ -34,3 +34,16 @@ class ImageRecipeExtractionSchema(BaseModel):
         if not self.can_create and (self.error_message is None or not self.error_message.strip()):
             raise ValueError("error_message is required when can_create is false")
         return self
+
+
+class TranslateRecipeRequest(BaseModel):
+    title: str = Field(..., min_length=1)
+    ingredients: List[Ingredient] = Field(default_factory=list)
+    instructions: List[str] = Field(default_factory=list)
+    healthScore: int = Field(default=50, ge=0, le=100)
+    generate_missing_instructions: bool = Field(default=False)
+
+
+class TranslateRecipeResponse(BaseModel):
+    en: RecipeSchema
+    he: RecipeSchema

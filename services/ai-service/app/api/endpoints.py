@@ -5,8 +5,16 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException, Header
 from app.core.logger import get_logger
 from app.schemas.chat import AgentChatRequest
-from app.schemas.ingredient import IngredientSchema
-from app.schemas.recipe import RecipeSchema
+from app.schemas.ingredient import (
+    IngredientSchema,
+    TranslateIngredientsRequest,
+    TranslateIngredientsResponse,
+)
+from app.schemas.recipe import (
+    RecipeSchema,
+    TranslateRecipeRequest,
+    TranslateRecipeResponse,
+)
 from app.schemas.requests import (
     ImageRecipeRequest,
     EmbeddingRequest,
@@ -19,6 +27,8 @@ from app.schemas.requests import (
 from app.services.llm_service import (
     calculate_health_score,
     generate_ingredients_archive,
+    translate_ingredients,
+    translate_recipe,
     generate_embedding,
     generate_recipe_from_image,
     generate_recipe_of_the_day,
@@ -109,6 +119,27 @@ async def generate_ingredients_endpoint():
 
     try:
         return await generate_ingredients_archive()
+    except Exception as e:
+        raise http_exception_from_error(e)
+
+
+@router.post("/translate-ingredients", response_model=TranslateIngredientsResponse)
+async def translate_ingredients_endpoint(payload: TranslateIngredientsRequest):
+    logger.info(f"Received request for: /api/translate-ingredients (count={len(payload.ingredients)})")
+
+    try:
+        translated = await translate_ingredients(payload.ingredients)
+        return TranslateIngredientsResponse(ingredients=translated)
+    except Exception as e:
+        raise http_exception_from_error(e)
+
+
+@router.post("/translate-recipe", response_model=TranslateRecipeResponse)
+async def translate_recipe_endpoint(payload: TranslateRecipeRequest):
+    logger.info(f"Received request for: /api/translate-recipe (title={payload.title!r})")
+
+    try:
+        return await translate_recipe(payload)
     except Exception as e:
         raise http_exception_from_error(e)
 

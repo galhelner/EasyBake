@@ -210,7 +210,9 @@ class _RecipeCardState extends State<RecipeCard>
                               SizedBox(
                                 height: isDashboardVariant ? 38 : 34,
                                 child: Text(
-                                  widget.recipe.title,
+                                  widget.recipe.localizedTitle(
+                                    Localizations.localeOf(context).languageCode,
+                                  ),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   textAlign: TextAlign.start,

@@ -384,7 +384,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noRecipesYetSubtitle =>
-      'Tap the + button to add your first recipe, or use AI to create one for you.';
+      'Tap the create button to add your first recipe, or ask Chef Pierre to create one for you.';
 
   @override
   String get viewButtonLabel => 'View';
@@ -869,7 +869,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get healthyBadgeLabel => 'Healthy';
 
   @override
-  String get averageBadgeLabel => 'Average';
+  String get averageBadgeLabel => 'Moderately Healthy';
 
   @override
   String get unhealthyBadgeLabel => 'Unhealthy';
@@ -922,7 +922,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get emptyFolderSubtitle =>
-      'Tap the + button to add a recipe or create a sub-folder.';
+      'Tap the create button to add a recipe or create a sub-folder.';
 
   @override
   String get moveButtonLabel => 'Move';
@@ -1062,6 +1062,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboardGreetingAfternoon => 'Good afternoon';
 
   @override
+  String get dashboardGreetingLateAfternoon => 'Good afternoon';
+
+  @override
   String get dashboardGreetingEvening => 'Good evening';
 
   @override
@@ -1122,4 +1125,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get recipeOfTheDayUnavailable =>
       'Could not load today\'s recipe. Pull down to refresh.';
+
+  @override
+  String get searchingIngredients => 'Searching ingredients...';
+
+  @override
+  String get missingInstructionsDialogTitle => 'No Instructions Added';
+
+  @override
+  String get missingInstructionsDialogBody =>
+      'Would you like Chef Pierre to deduce and write the preparation instructions from your recipe title and ingredients?';
+
+  @override
+  String get letPierreWriteInstructions => 'Trust Pierre';
+
+  @override
+  String get keepWithoutInstructions => 'No, Save Without';
 }

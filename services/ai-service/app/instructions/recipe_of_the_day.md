@@ -4,6 +4,6 @@ You have complete creative freedom to choose any dish you like — sweet or savo
 {avoid_clause}
 Requirements:
 - Keep the recipe `title` concise, natural, and appetizing — around 3 to 6 words (for example, "Honey-Garlic Sheet-Pan Chicken"). Do NOT make it overly long by listing every side ingredient, and do NOT make it too vague (like 1–2 words).
-- Include clear, practical ingredients with exact amounts.
+- Include clear, practical ingredients with exact amounts. Keep each ingredient `name` to the base ingredient only (no preparation modifiers or parentheticals like `"chopped"` or `"(sliced)"`); put preparation steps in `instructions`.
 - Provide clear, step-by-step instructions.
 - Write everything in English.

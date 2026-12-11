@@ -767,7 +767,7 @@ abstract class AppLocalizations {
   /// Subtitle shown when the recipe list is empty.
   ///
   /// In en, this message translates to:
-  /// **'Tap the + button to add your first recipe, or use AI to create one for you.'**
+  /// **'Tap the create button to add your first recipe, or ask Chef Pierre to create one for you.'**
   String get noRecipesYetSubtitle;
 
   /// No description provided for @viewButtonLabel.
@@ -1577,7 +1577,7 @@ abstract class AppLocalizations {
   /// Label shown on recipe cards for medium health scores.
   ///
   /// In en, this message translates to:
-  /// **'Average'**
+  /// **'Moderately Healthy'**
   String get averageBadgeLabel;
 
   /// Label shown on recipe cards for low health scores.
@@ -1673,7 +1673,7 @@ abstract class AppLocalizations {
   /// Subtitle shown when a folder has no recipes or sub-folders.
   ///
   /// In en, this message translates to:
-  /// **'Tap the + button to add a recipe or create a sub-folder.'**
+  /// **'Tap the create button to add a recipe or create a sub-folder.'**
   String get emptyFolderSubtitle;
 
   /// Label for the button/option to move items.
@@ -1922,6 +1922,12 @@ abstract class AppLocalizations {
   /// **'Good afternoon'**
   String get dashboardGreetingAfternoon;
 
+  /// Late afternoon greeting shown on the home dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get dashboardGreetingLateAfternoon;
+
   /// Evening greeting shown on the home dashboard.
   ///
   /// In en, this message translates to:
@@ -2035,6 +2041,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not load today\'s recipe. Pull down to refresh.'**
   String get recipeOfTheDayUnavailable;
+
+  /// Loading message shown while searching ingredient suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching ingredients...'**
+  String get searchingIngredients;
+
+  /// Dialog title shown when saving a recipe with no instructions.
+  ///
+  /// In en, this message translates to:
+  /// **'No Instructions Added'**
+  String get missingInstructionsDialogTitle;
+
+  /// Dialog body asking whether Chef Pierre should generate missing instructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Would you like Chef Pierre to deduce and write the preparation instructions from your recipe title and ingredients?'**
+  String get missingInstructionsDialogBody;
+
+  /// Confirm button label to let Chef Pierre generate missing instructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Trust Pierre'**
+  String get letPierreWriteInstructions;
+
+  /// Decline button label to save the recipe without instructions.
+  ///
+  /// In en, this message translates to:
+  /// **'No, Save Without'**
+  String get keepWithoutInstructions;
 }
 
 class _AppLocalizationsDelegate

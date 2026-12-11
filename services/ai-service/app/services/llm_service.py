@@ -12,8 +12,13 @@ from pydantic import BaseModel, TypeAdapter
 
 from app.core.config import get_settings
 from app.core.logger import get_logger
-from app.schemas.ingredient import IngredientSchema
-from app.schemas.recipe import ImageRecipeExtractionSchema, RecipeSchema
+from app.schemas.ingredient import IngredientSchema, TranslateIngredientsResponse
+from app.schemas.recipe import (
+    ImageRecipeExtractionSchema,
+    RecipeSchema,
+    TranslateRecipeRequest,
+    TranslateRecipeResponse,
+)
 from app.schemas.requests import HealthScoreResponse
 from app.utils.helpers import strip_markdown_json_fences
 
@@ -421,3 +426,46 @@ async def generate_recipe_of_the_day(
         "Hebrew",
     )
     return recipe_en, recipe_he, pierre_message_en, pierre_message_he
+
+
+def _translate_ingredients_sync(names: list[str]) -> list[IngredientSchema]:
+    cleaned = [name.strip() for name in names if name and name.strip()]
+    if not cleaned:
+        return []
+
+    translated = _generate_structured_content(
+        contents=json.dumps(cleaned, ensure_ascii=False),
+        system_instruction=_load_instruction("ingredient_translator.md"),
+        response_schema=TranslateIngredientsResponse,
+    )
+    return translated.ingredients
+
+
+async def translate_ingredients(names: list[str]) -> list[IngredientSchema]:
+    return await asyncio.to_thread(_translate_ingredients_sync, names)
+
+
+def _translate_recipe_bilingual_sync(payload: TranslateRecipeRequest) -> TranslateRecipeResponse:
+    translated = _generate_structured_content(
+        contents=json.dumps(payload.model_dump(), ensure_ascii=False),
+        system_instruction=_load_instruction("bilingual_recipe_translator.md"),
+        response_schema=TranslateRecipeResponse,
+    )
+    should_keep_empty_instructions = (
+        not payload.generate_missing_instructions
+        and len([s for s in payload.instructions if s and s.strip()]) == 0
+    )
+    en_updates: dict = {"healthScore": payload.healthScore}
+    he_updates: dict = {"healthScore": payload.healthScore}
+    if should_keep_empty_instructions:
+        en_updates["instructions"] = []
+        he_updates["instructions"] = []
+
+    return TranslateRecipeResponse(
+        en=translated.en.model_copy(update=en_updates),
+        he=translated.he.model_copy(update=he_updates),
+    )
+
+
+async def translate_recipe(payload: TranslateRecipeRequest) -> TranslateRecipeResponse:
+    return await asyncio.to_thread(_translate_recipe_bilingual_sync, payload)

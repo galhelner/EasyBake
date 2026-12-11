@@ -229,7 +229,7 @@
   "noRecipesFoundTitle": "לא נמצאו מתכונים",
   "noRecipesFoundSubtitle": "אפשר להשתמש בצ'אט של שף ה-AI כדי לחפש מתכונים סמנטית.",
   "noRecipesYetTitle": "אוסף המתכונים שלך ריק",
-  "noRecipesYetSubtitle": "לחץ על כפתור + כדי להוסיף את המתכון הראשון שלך, או השתמש ב-AI כדי ליצור אחד עבורך.",
+  "noRecipesYetSubtitle": "לחץ על כפתור ההוספה כדי להוסיף את המתכון הראשון שלך, או בקש משף פייר ליצור אחד עבורך.",
   "viewButtonLabel": "צפייה",
   "saveButtonLabel": "שמירה",
   "ingredientsTabLabel": "רכיבים",
@@ -549,7 +549,7 @@
   "@healthyBadgeLabel": {
     "description": "תווית שמוצגת בכרטיסי מתכון עבור ציוני בריאות גבוהים."
   },
-  "averageBadgeLabel": "בינוני",
+  "averageBadgeLabel": "בריא במידה",
   "@averageBadgeLabel": {
     "description": "תווית שמוצגת בכרטיסי מתכון עבור ציוני בריאות בינוניים."
   },
@@ -1135,7 +1135,7 @@
   "moveToRootOption": "ראשי (ללא תיקייה)",
   "folderLabel": "תיקייה",
   "emptyFolderTitle": "תיקייה זו ריקה",
-  "emptyFolderSubtitle": "לחץ על כפתור ה-+ כדי להוסיף מתכון או ליצור תת-תיקייה.",
+  "emptyFolderSubtitle": "לחץ על כפתור ההוספה כדי להוסיף מתכון או ליצור תת-תיקייה.",
   "moveButtonLabel": "העבר",
   "savingFolderMessage": "שומר תיקייה...",
   "folderSavedMessage": "התיקייה נשמרה",
@@ -1278,6 +1278,10 @@
   "@dashboardGreetingAfternoon": {
     "description": "Afternoon greeting shown on the home dashboard."
   },
+  "dashboardGreetingLateAfternoon": "אחר הצהריים טובים",
+  "@dashboardGreetingLateAfternoon": {
+    "description": "Late afternoon greeting shown on the home dashboard."
+  },
   "dashboardGreetingEvening": "ערב טוב",
   "@dashboardGreetingEvening": {
     "description": "Evening greeting shown on the home dashboard."
@@ -1366,5 +1370,25 @@
   "recipeOfTheDayUnavailable": "לא ניתן לטעון את מתכון היום. משוך למטה לרענון.",
   "@recipeOfTheDayUnavailable": {
     "description": "Fallback message when Recipe of the Day fails to load."
+  },
+  "searchingIngredients": "מחפש מרכיבים...",
+  "@searchingIngredients": {
+    "description": "Loading message shown while searching ingredient suggestions."
+  },
+  "missingInstructionsDialogTitle": "לא נוספו הוראות הכנה",
+  "@missingInstructionsDialogTitle": {
+    "description": "Dialog title shown when saving a recipe with no instructions."
+  },
+  "missingInstructionsDialogBody": "האם תרצה שהשף פייר יסיק ויכתוב עבורך את הוראות ההכנה מתוך שם המתכון והמרכיבים?",
+  "@missingInstructionsDialogBody": {
+    "description": "Dialog body asking whether Chef Pierre should generate missing instructions."
+  },
+  "letPierreWriteInstructions": "סומך על פייר",
+  "@letPierreWriteInstructions": {
+    "description": "Confirm button label to let Chef Pierre generate missing instructions."
+  },
+  "keepWithoutInstructions": "לא, שמור בלי",
+  "@keepWithoutInstructions": {
+    "description": "Decline button label to save the recipe without instructions."
   }
 }

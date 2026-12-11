@@ -59,6 +59,14 @@ async function loadRecipeControllerModule(): Promise<RecipeModuleLoad> {
 	const mockPrismaRecipeUpdate = jest.fn();
 	const mockPrismaRecipeDelete = jest.fn();
 	const mockPrismaIngredientUpdateMany = jest.fn();
+	const mockPrismaIngredientFindMany = jest.fn(async (args?: any) => {
+		const names: string[] = args?.where?.OR?.[0]?.name?.in ?? [];
+		return names.map((name, idx) => ({
+			id: `ing-${idx + 1}`,
+			name,
+			nameHe: name,
+		}));
+	});
 	const mockPrismaRecipeIngredientDeleteMany = jest.fn();
 	const mockPrismaTransaction = jest.fn(async (operations: unknown[]) => operations);
 	const mockPrismaExecuteRaw = jest.fn();
@@ -102,6 +110,7 @@ async function loadRecipeControllerModule(): Promise<RecipeModuleLoad> {
 			},
 			ingredient: {
 				updateMany: mockPrismaIngredientUpdateMany,
+				findMany: mockPrismaIngredientFindMany,
 			},
 			recipeIngredient: {
 				deleteMany: mockPrismaRecipeIngredientDeleteMany,
@@ -272,8 +281,10 @@ describe('recipe controller', () => {
 
 		await controller.createRecipe(req, res);
 
-		expect(mockAxiosPost).toHaveBeenCalledTimes(1);
-		expect(mockAxiosPost.mock.calls[0][0]).toContain('/embeddings');
+		const calledUrls = mockAxiosPost.mock.calls.map((call) => String(call[0]));
+		expect(calledUrls.some((url) => url.includes('/analyze-health-score'))).toBe(false);
+		expect(calledUrls.some((url) => url.includes('/translate-recipe'))).toBe(true);
+		expect(calledUrls.some((url) => url.includes('/embeddings'))).toBe(true);
 		expect(mockPrismaRecipeCreate).toHaveBeenCalledWith(
 			expect.objectContaining({
 				data: expect.objectContaining({

@@ -301,13 +301,16 @@ class _RecipeDetailsPageState extends ConsumerState<RecipeDetailsPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final localeCode = Localizations.localeOf(context).languageCode;
 
-    final ingredients = _recipe.ingredients;
-    final instructions = _recipe.instructions;
+    final ingredients = _recipe.ingredients
+        .map((name) => _recipe.localizedIngredientName(name, localeCode))
+        .toList();
+    final instructions = _recipe.localizedInstructions(localeCode);
 
     return Scaffold(
       backgroundColor: kRecipeDetailsPageBackground,
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       floatingActionButton: RecipeDetailsAiAssistantButton(
         onTap: () {
           showAiChefChatPopup(
@@ -326,7 +329,7 @@ class _RecipeDetailsPageState extends ConsumerState<RecipeDetailsPage> {
                     );
 
                 if (savedRecipe != null && context.mounted) {
-                  notifyRecipeSaved(savedRecipe.title);
+                  notifyRecipeSaved(savedRecipe.localizedTitle(localeCode));
                 }
               });
             },
@@ -354,7 +357,7 @@ class _RecipeDetailsPageState extends ConsumerState<RecipeDetailsPage> {
                     ),
                     const SizedBox(height: 10),
                     RecipeDetailsHero(
-                      title: _recipe.title,
+                      title: _recipe.localizedTitle(localeCode),
                       imageUrl: _recipe.imageUrl,
                       recipeBy: _recipe.recipeBy,
                     ),
@@ -377,7 +380,9 @@ class _RecipeDetailsPageState extends ConsumerState<RecipeDetailsPage> {
                     if (_selectedTab == _RecipeDetailTab.ingredients)
                       RecipeDetailsIngredientList(
                         items: ingredients,
-                        amountsByName: _recipe.ingredientAmounts,
+                        amountsByName: _recipe.localizedIngredientAmounts(
+                          localeCode,
+                        ),
                         scale: _ingredientScale,
                         onScaleChanged: (value) {
                           setState(() {

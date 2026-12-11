@@ -3,7 +3,7 @@ import { Readable } from 'stream';
 import { StringDecoder } from 'string_decoder';
 import prisma from '../lib/prismaClient';
 import logger from '../lib/logger';
-import { ensureIngredient, ensureUser } from '../lib/dbHelpers';
+import { ensureIngredient, ensureUser, getIngredientDisplayName } from '../lib/dbHelpers';
 import { AppError } from '../utils/errors';
 
 interface RecipeContextPayload {
@@ -412,9 +412,10 @@ export const internalSearchRecipes = async (authId: string, embedding: number[])
   return recipes.map((recipe) => ({
     id: recipe.id,
     title: recipe.title,
+    titleHe: recipe.titleHe ?? null,
     healthScore: recipe.healthScore,
     imageUrl: recipe.imageUrl || 'https://images.unsplash.com/photo-1495521821757-a1efb6729352?w=300&h=200',
-    ingredients: recipe.ingredients?.map((ri: any) => ri.ingredient.name) || [],
+    ingredients: recipe.ingredients?.map((ri: any) => getIngredientDisplayName(ri.ingredient)) || [],
     recipeBy: recipe.recipeBy ?? null,
   }));
 };
@@ -504,7 +505,7 @@ export const internalAddRecipeToShoppingList = async (
     });
     if (recipe) {
       itemsToAdd = recipe.ingredients.map((ri) => ({
-        name: ri.ingredient.name,
+        name: getIngredientDisplayName(ri.ingredient),
         amount: ri.amount || null,
       }));
     }
@@ -524,7 +525,7 @@ export const internalAddRecipeToShoppingList = async (
     });
     if (recipe) {
       itemsToAdd = recipe.ingredients.map((ri) => ({
-        name: ri.ingredient.name,
+        name: getIngredientDisplayName(ri.ingredient),
         amount: ri.amount || null,
       }));
     } else {

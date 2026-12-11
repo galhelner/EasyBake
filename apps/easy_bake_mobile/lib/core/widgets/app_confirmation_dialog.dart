@@ -39,6 +39,7 @@ class AppConfirmationDialog extends StatelessWidget {
     this.cancelLabel,
     required this.onConfirm,
     required this.onCancel,
+    this.onClose,
     this.confirmColor = const Color(0xFF8BB3D6),
     this.logoAssetPath = 'assets/app_logo.png',
   });
@@ -50,6 +51,7 @@ class AppConfirmationDialog extends StatelessWidget {
   final String? cancelLabel;
   final VoidCallback onConfirm;
   final VoidCallback onCancel;
+  final VoidCallback? onClose;
   final Color confirmColor;
   final String logoAssetPath;
 
@@ -128,14 +130,23 @@ class AppConfirmationDialog extends StatelessWidget {
                             onPressed: onCancel,
                             style: OutlinedButton.styleFrom(
                               foregroundColor: _kPrimaryBlue,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 10,
+                              ),
                               side: const BorderSide(color: Color(0xFFD6E3F2)),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
                             ),
-                            child: Text(
-                              cancelLabel!,
-                              textAlign: TextAlign.center,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                cancelLabel!,
+                                maxLines: 1,
+                                softWrap: false,
+                                textAlign: TextAlign.center,
+                              ),
                             ),
                           ),
                         ),
@@ -148,13 +159,22 @@ class AppConfirmationDialog extends StatelessWidget {
                             backgroundColor: confirmColor,
                             foregroundColor: Colors.white,
                             elevation: 0,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 10,
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
-                          child: Text(
-                            confirmLabel,
-                            textAlign: TextAlign.center,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              confirmLabel,
+                              maxLines: 1,
+                              softWrap: false,
+                              textAlign: TextAlign.center,
+                            ),
                           ),
                         ),
                       ),
@@ -177,7 +197,7 @@ class AppConfirmationDialog extends StatelessWidget {
                     size: 20,
                     color: Color(0xFF6E8298),
                   ),
-                  onPressed: onCancel,
+                  onPressed: onClose ?? onCancel,
                 ),
               ),
             ),

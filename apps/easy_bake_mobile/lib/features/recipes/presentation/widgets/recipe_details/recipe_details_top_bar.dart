@@ -138,7 +138,8 @@ class RecipeDetailsTopBar extends StatelessWidget {
               borderRadius: BorderRadius.circular(18),
               side: const BorderSide(color: Color(0xFFE4EAF2)),
             ),
-            offset: const Offset(0, 10),
+            position: PopupMenuPosition.under,
+            offset: const Offset(0, 8),
             tooltip: l10n.recipeActionsTooltip,
             icon: Container(
               width: 42,

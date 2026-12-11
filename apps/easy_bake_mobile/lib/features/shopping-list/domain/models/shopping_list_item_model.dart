@@ -2,15 +2,26 @@ class ShoppingListIngredientModel {
   const ShoppingListIngredientModel({
     required this.id,
     required this.name,
+    this.nameHe,
   });
 
   final String id;
   final String name;
+  final String? nameHe;
+
+  String localizedName(String languageCode) {
+    if (languageCode == 'he' && nameHe != null && nameHe!.isNotEmpty) {
+      return nameHe!;
+    }
+    return name.isNotEmpty ? name : (nameHe ?? '');
+  }
 
   factory ShoppingListIngredientModel.fromJson(Map<String, dynamic> json) {
+    final rawNameHe = (json['nameHe'] as String?)?.trim();
     return ShoppingListIngredientModel(
       id: (json['id'] as String? ?? '').trim(),
       name: (json['name'] as String? ?? '').trim(),
+      nameHe: rawNameHe != null && rawNameHe.isNotEmpty ? rawNameHe : null,
     );
   }
 }

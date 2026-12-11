@@ -23,6 +23,9 @@ class ShoppingListItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final displayName = item.ingredient.localizedName(
+      Localizations.localeOf(context).languageCode,
+    );
     final checked = item.checked;
     final textColor = checked
         ? const Color(0xFF5D6F69)
@@ -75,7 +78,7 @@ class ShoppingListItemCard extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               _IngredientNameText(
-                                name: item.ingredient.name,
+                                name: displayName,
                                 checked: checked,
                                 textColor: textColor,
                               ),
@@ -93,7 +96,7 @@ class ShoppingListItemCard extends StatelessWidget {
                             children: [
                               Expanded(
                                 child: _IngredientNameText(
-                                  name: item.ingredient.name,
+                                  name: displayName,
                                   checked: checked,
                                   textColor: textColor,
                                 ),
