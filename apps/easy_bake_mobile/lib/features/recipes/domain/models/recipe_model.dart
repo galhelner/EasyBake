@@ -1,10 +1,13 @@
 class RecipeModel {
   final String? id;
   final String title;
+  final String? titleHe;
   final List<String> ingredients;
   final Map<String, String> ingredientAmounts;
+  final Map<String, String> ingredientAmountsHe;
   final Map<String, String> ingredientNamesHe;
   final List<String> instructions;
+  final List<String> instructionsHe;
   final int healthScore;
   final String? imageUrl;
   final String? authorId;
@@ -14,17 +17,36 @@ class RecipeModel {
   RecipeModel({
     this.id,
     required this.title,
+    this.titleHe,
     required this.ingredients,
     Map<String, String>? ingredientAmounts,
+    Map<String, String>? ingredientAmountsHe,
     Map<String, String>? ingredientNamesHe,
     required this.instructions,
+    List<String>? instructionsHe,
     required this.healthScore,
     this.imageUrl,
     this.authorId,
     this.folderId,
     this.recipeBy,
   }) : ingredientAmounts = ingredientAmounts ?? const {},
-       ingredientNamesHe = ingredientNamesHe ?? const {};
+       ingredientAmountsHe = ingredientAmountsHe ?? const {},
+       ingredientNamesHe = ingredientNamesHe ?? const {},
+       instructionsHe = instructionsHe ?? const [];
+
+  String localizedTitle(String languageCode) {
+    if (languageCode == 'he' && titleHe != null && titleHe!.trim().isNotEmpty) {
+      return titleHe!.trim();
+    }
+    return title;
+  }
+
+  List<String> localizedInstructions(String languageCode) {
+    if (languageCode == 'he' && instructionsHe.isNotEmpty) {
+      return instructionsHe;
+    }
+    return instructions;
+  }
 
   String localizedIngredientName(String name, String languageCode) {
     if (languageCode == 'he') {
@@ -42,7 +64,12 @@ class RecipeModel {
     }
     final result = <String, String>{};
     for (final entry in ingredientAmounts.entries) {
-      result[localizedIngredientName(entry.key, languageCode)] = entry.value;
+      final localizedAmount = languageCode == 'he'
+          ? (ingredientAmountsHe[entry.key]?.isNotEmpty == true
+                ? ingredientAmountsHe[entry.key]!
+                : entry.value)
+          : entry.value;
+      result[localizedIngredientName(entry.key, languageCode)] = localizedAmount;
     }
     return result;
   }
@@ -50,19 +77,24 @@ class RecipeModel {
   factory RecipeModel.fromJson(Map<String, dynamic> json) {
     final instructionsValue = json['instructions'];
     final instructionsList = _parseInstructions(instructionsValue);
+    final instructionsHeList = _parseInstructions(json['instructionsHe']);
 
     final ingredientsValue = json['ingredients'];
     final ingredientsList = _parseIngredients(ingredientsValue);
     final ingredientAmounts = _parseIngredientAmounts(ingredientsValue);
+    final ingredientAmountsHe = _parseIngredientAmountsHe(ingredientsValue);
     final ingredientNamesHe = _parseIngredientNamesHe(ingredientsValue);
 
     return RecipeModel(
       id: json['id'] as String?,
       title: json['title'] as String? ?? 'New Recipe',
+      titleHe: (json['titleHe'] as String?)?.trim(),
       ingredients: ingredientsList,
       ingredientAmounts: ingredientAmounts,
+      ingredientAmountsHe: ingredientAmountsHe,
       ingredientNamesHe: ingredientNamesHe,
       instructions: instructionsList,
+      instructionsHe: instructionsHeList,
       healthScore:
           (json['healthScore'] as int?) ?? (json['health_score'] as int?) ?? 5,
       imageUrl: json['imageUrl'] as String?,
@@ -130,6 +162,26 @@ class RecipeModel {
     return result;
   }
 
+  static Map<String, String> _parseIngredientAmountsHe(dynamic value) {
+    if (value is! List) {
+      return const {};
+    }
+
+    final result = <String, String>{};
+    for (final item in value) {
+      if (item is Map<String, dynamic>) {
+        final rawName = item['name']?.toString().trim() ?? '';
+        final rawAmountHe = item['amountHe']?.toString().trim() ?? '';
+        if (rawName.isEmpty || rawAmountHe.isEmpty) {
+          continue;
+        }
+        result[rawName] = rawAmountHe;
+      }
+    }
+
+    return result;
+  }
+
   static Map<String, String> _parseIngredientNamesHe(dynamic value) {
     if (value is! List) {
       return const {};
@@ -150,7 +202,10 @@ class RecipeModel {
     return result;
   }
 
-  Map<String, dynamic> toCreateJson({bool includeHealthScore = false}) {
+  Map<String, dynamic> toCreateJson({
+    bool includeHealthScore = false,
+    bool generateMissingInstructions = false,
+  }) {
     final payloadIngredients = ingredients.map((name) {
       final normalizedName = name.trim();
       final rawAmount = ingredientAmounts[normalizedName];
@@ -167,6 +222,7 @@ class RecipeModel {
       'instructions': instructions,
       'ingredients': payloadIngredients,
       if (includeHealthScore) 'healthScore': healthScore.clamp(0, 100),
+      if (generateMissingInstructions) 'generateMissingInstructions': true,
       if (folderId != null) 'folderId': folderId,
       if (recipeBy != null) 'recipeBy': recipeBy,
     };
@@ -181,10 +237,13 @@ class RecipeModel {
     return RecipeModel(
       id: clearId ? null : (id ?? this.id),
       title: title,
+      titleHe: titleHe,
       ingredients: ingredients,
       ingredientAmounts: ingredientAmounts,
+      ingredientAmountsHe: ingredientAmountsHe,
       ingredientNamesHe: ingredientNamesHe,
       instructions: instructions,
+      instructionsHe: instructionsHe,
       healthScore: healthScore,
       imageUrl: imageUrl,
       authorId: authorId,

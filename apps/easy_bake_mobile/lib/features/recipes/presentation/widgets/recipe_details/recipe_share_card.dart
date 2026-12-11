@@ -35,6 +35,12 @@ class RecipeShareCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final localeCode = Localizations.localeOf(context).languageCode;
+    final localizedIngredients = recipe.ingredients
+        .map((name) => recipe.localizedIngredientName(name, localeCode))
+        .toList();
+    final localizedAmounts = recipe.localizedIngredientAmounts(localeCode);
+    final localizedInstructions = recipe.localizedInstructions(localeCode);
 
     return Container(
       width: cardWidth,
@@ -49,33 +55,33 @@ class RecipeShareCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _ShareCardHero(
-            title: recipe.title,
+            title: recipe.localizedTitle(localeCode),
             imageUrl: recipe.imageUrl,
             recipeBy: recipe.recipeBy,
             healthScore: recipe.healthScore,
           ),
-          if (recipe.ingredients.isNotEmpty) ...[
+          if (localizedIngredients.isNotEmpty) ...[
             const SizedBox(height: 20),
             _ShareCardSectionHeader(
               icon: Icons.shopping_basket_outlined,
               title: l10n.ingredientsTabLabel,
-              count: recipe.ingredients.length,
+              count: localizedIngredients.length,
             ),
             const SizedBox(height: 10),
             _ShareCardIngredients(
-              ingredients: recipe.ingredients,
-              amountsByName: recipe.ingredientAmounts,
+              ingredients: localizedIngredients,
+              amountsByName: localizedAmounts,
             ),
           ],
-          if (recipe.instructions.isNotEmpty) ...[
+          if (localizedInstructions.isNotEmpty) ...[
             const SizedBox(height: 20),
             _ShareCardSectionHeader(
               icon: Icons.format_list_numbered_rounded,
               title: l10n.instructionsTabLabel,
-              count: recipe.instructions.length,
+              count: localizedInstructions.length,
             ),
             const SizedBox(height: 10),
-            _ShareCardInstructions(instructions: recipe.instructions),
+            _ShareCardInstructions(instructions: localizedInstructions),
           ],
         ],
       ),

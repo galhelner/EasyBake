@@ -229,7 +229,7 @@
   "noRecipesFoundTitle": "No recipes found",
   "noRecipesFoundSubtitle": "Use AI Chef chat to semantically search your recipes.",
   "noRecipesYetTitle": "Your recipe collection is empty",
-  "noRecipesYetSubtitle": "Tap the + button to add your first recipe, or use AI to create one for you.",
+  "noRecipesYetSubtitle": "Tap the create button to add your first recipe, or ask Chef Pierre to create one for you.",
   "viewButtonLabel": "View",
   "saveButtonLabel": "Save",
   "ingredientsTabLabel": "Ingredients",
@@ -549,7 +549,7 @@
   "@healthyBadgeLabel": {
     "description": "Label shown on recipe cards for high health scores."
   },
-  "averageBadgeLabel": "Average",
+  "averageBadgeLabel": "Moderately Healthy",
   "@averageBadgeLabel": {
     "description": "Label shown on recipe cards for medium health scores."
   },
@@ -1135,7 +1135,7 @@
   "moveToRootOption": "Root (No folder)",
   "folderLabel": "Folder",
   "emptyFolderTitle": "This folder is empty",
-  "emptyFolderSubtitle": "Tap the + button to add a recipe or create a sub-folder.",
+  "emptyFolderSubtitle": "Tap the create button to add a recipe or create a sub-folder.",
   "moveButtonLabel": "Move",
   "savingFolderMessage": "Saving folder...",
   "folderSavedMessage": "Folder saved",
@@ -1278,6 +1278,10 @@
   "@dashboardGreetingAfternoon": {
     "description": "Afternoon greeting shown on the home dashboard."
   },
+  "dashboardGreetingLateAfternoon": "Good afternoon",
+  "@dashboardGreetingLateAfternoon": {
+    "description": "Late afternoon greeting shown on the home dashboard."
+  },
   "dashboardGreetingEvening": "Good evening",
   "@dashboardGreetingEvening": {
     "description": "Evening greeting shown on the home dashboard."
@@ -1370,5 +1374,21 @@
   "searchingIngredients": "Searching ingredients...",
   "@searchingIngredients": {
     "description": "Loading message shown while searching ingredient suggestions."
+  },
+  "missingInstructionsDialogTitle": "No Instructions Added",
+  "@missingInstructionsDialogTitle": {
+    "description": "Dialog title shown when saving a recipe with no instructions."
+  },
+  "missingInstructionsDialogBody": "Would you like Chef Pierre to deduce and write the preparation instructions from your recipe title and ingredients?",
+  "@missingInstructionsDialogBody": {
+    "description": "Dialog body asking whether Chef Pierre should generate missing instructions."
+  },
+  "letPierreWriteInstructions": "Trust Pierre",
+  "@letPierreWriteInstructions": {
+    "description": "Confirm button label to let Chef Pierre generate missing instructions."
+  },
+  "keepWithoutInstructions": "No, Save Without",
+  "@keepWithoutInstructions": {
+    "description": "Decline button label to save the recipe without instructions."
   }
 }

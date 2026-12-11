@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'dart:typed_data';
 import 'package:easy_bake_mobile/l10n/app_localizations.dart';
 
+import '../../../../core/widgets/app_confirmation_dialog.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../data/services/recipe_service.dart';
 import '../../domain/models/ingredient_suggestion_model.dart';
@@ -139,7 +140,8 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
       return;
     }
 
-    _titleController.text = initialRecipe.title;
+    final languageCode = Localizations.localeOf(context).languageCode;
+    _titleController.text = initialRecipe.localizedTitle(languageCode);
     final initialAuthor = initialRecipe.recipeBy ?? '';
     _authorController.text = (initialAuthor.toLowerCase() == 'ai chef')
         ? AppLocalizations.of(context)!.aiChefName
@@ -150,12 +152,12 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
     );
     _replaceControllerValues(
       _ingredientAmountControllers,
-      _mapAmountsToIngredientOrder(initialRecipe),
+      _mapAmountsToIngredientOrder(initialRecipe, languageCode),
       preserveEmptyEntries: true,
     );
     _replaceControllerValues(
       _instructionControllers,
-      initialRecipe.instructions,
+      initialRecipe.localizedInstructions(languageCode),
       ensureAtLeastOne: widget.focusInstructions,
     );
     _existingImageUrl = _hasCustomImageUrl(initialRecipe.imageUrl)
@@ -179,15 +181,29 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
     return !url.toLowerCase().contains('default-recipe.jpg');
   }
 
-  List<String> _mapAmountsToIngredientOrder(RecipeModel recipe) {
+  List<String> _mapAmountsToIngredientOrder(
+    RecipeModel recipe,
+    String languageCode,
+  ) {
     final normalizedAmountByName = <String, String>{
       for (final entry in recipe.ingredientAmounts.entries)
         entry.key.trim().toLowerCase(): entry.value,
     };
+    final normalizedAmountHeByName = <String, String>{
+      for (final entry in recipe.ingredientAmountsHe.entries)
+        entry.key.trim().toLowerCase(): entry.value,
+    };
 
-    return recipe.ingredients
-        .map((name) => normalizedAmountByName[name.trim().toLowerCase()] ?? '')
-        .toList();
+    return recipe.ingredients.map((name) {
+      final key = name.trim().toLowerCase();
+      if (languageCode == 'he') {
+        final heAmount = normalizedAmountHeByName[key];
+        if (heAmount != null && heAmount.isNotEmpty) {
+          return heAmount;
+        }
+      }
+      return normalizedAmountByName[key] ?? '';
+    }).toList();
   }
 
   void _replaceControllerValues(
@@ -259,8 +275,44 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
     }
   }
 
+  Future<bool?> _askToGenerateMissingInstructions() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final l10n = AppLocalizations.of(context)!;
+    final result = await showDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) {
+        return AppConfirmationDialog(
+          title: l10n.missingInstructionsDialogTitle,
+          message: l10n.missingInstructionsDialogBody,
+          confirmLabel: l10n.letPierreWriteInstructions,
+          cancelLabel: l10n.keepWithoutInstructions,
+          onConfirm: () => Navigator.of(dialogContext).pop(true),
+          onCancel: () => Navigator.of(dialogContext).pop(false),
+          onClose: () => Navigator.of(dialogContext).pop(null),
+        );
+      },
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      FocusManager.instance.primaryFocus?.unfocus();
+    });
+    return result;
+  }
+
   Future<void> _saveRecipe() async {
     if (!_validateRequiredFields()) return;
+
+    final instructions = _collectValues(_instructionControllers);
+    var generateMissingInstructions = false;
+    final hadInitialInstructions =
+        _resolvedInitialRecipe?.instructions.isNotEmpty ?? false;
+    if (instructions.isEmpty && (!_isEditMode || hadInitialInstructions)) {
+      final decision = await _askToGenerateMissingInstructions();
+      if (decision == null || !mounted) {
+        return;
+      }
+      generateMissingInstructions = decision;
+    }
 
     final aiChefLocalizedName = AppLocalizations.of(context)!.aiChefName;
 
@@ -271,7 +323,6 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
     try {
       final ingredients = _collectValues(_ingredientControllers);
       final ingredientAmounts = _collectIngredientAmountsByName();
-      final instructions = _collectValues(_instructionControllers);
 
       final authorText = _authorController.text.trim();
       final recipeByValue = (authorText.toLowerCase() == 'ai chef' ||
@@ -297,10 +348,12 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
               recipe,
               imageFilePath: _selectedImageFile?.path,
               removeExistingImage: _removeExistingImage,
+              generateMissingInstructions: generateMissingInstructions,
             )
           : await service.createRecipeWithOptionalImage(
               recipe,
               imageFilePath: _selectedImageFile?.path,
+              generateMissingInstructions: generateMissingInstructions,
             );
       ref.invalidate(recipesListProvider);
 
@@ -530,7 +583,8 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
         _removeExistingImage) {
       return true;
     }
-    if (_titleController.text.trim() != initial.title.trim()) {
+    final languageCode = Localizations.localeOf(context).languageCode;
+    if (_titleController.text.trim() != initial.localizedTitle(languageCode).trim()) {
       return true;
     }
 
@@ -542,7 +596,6 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
       return true;
     }
 
-    final languageCode = Localizations.localeOf(context).languageCode;
     final initialIngredients = _localizedInitialIngredients(initial);
     if (!_stringListsEqual(
       _collectValues(_ingredientControllers),
@@ -558,7 +611,8 @@ class _RecipeCreatePageState extends ConsumerState<RecipeCreatePage> {
       return true;
     }
 
-    final initialInstructions = initial.instructions
+    final initialInstructions = initial
+        .localizedInstructions(languageCode)
         .map((e) => e.trim())
         .where((e) => e.isNotEmpty)
         .toList();

@@ -306,11 +306,11 @@ class _RecipeDetailsPageState extends ConsumerState<RecipeDetailsPage> {
     final ingredients = _recipe.ingredients
         .map((name) => _recipe.localizedIngredientName(name, localeCode))
         .toList();
-    final instructions = _recipe.instructions;
+    final instructions = _recipe.localizedInstructions(localeCode);
 
     return Scaffold(
       backgroundColor: kRecipeDetailsPageBackground,
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       floatingActionButton: RecipeDetailsAiAssistantButton(
         onTap: () {
           showAiChefChatPopup(
@@ -329,7 +329,7 @@ class _RecipeDetailsPageState extends ConsumerState<RecipeDetailsPage> {
                     );
 
                 if (savedRecipe != null && context.mounted) {
-                  notifyRecipeSaved(savedRecipe.title);
+                  notifyRecipeSaved(savedRecipe.localizedTitle(localeCode));
                 }
               });
             },
@@ -357,7 +357,7 @@ class _RecipeDetailsPageState extends ConsumerState<RecipeDetailsPage> {
                     ),
                     const SizedBox(height: 10),
                     RecipeDetailsHero(
-                      title: _recipe.title,
+                      title: _recipe.localizedTitle(localeCode),
                       imageUrl: _recipe.imageUrl,
                       recipeBy: _recipe.recipeBy,
                     ),

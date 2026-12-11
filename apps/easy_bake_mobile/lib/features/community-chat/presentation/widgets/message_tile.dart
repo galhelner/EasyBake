@@ -489,8 +489,9 @@ class _RecipePreviewCard extends ConsumerWidget {
       );
     }
 
+    final localeCode = Localizations.localeOf(context).languageCode;
     return SharedRecipePreviewCard(
-      title: recipe.title,
+      title: recipe.localizedTitle(localeCode),
       imageUrl: recipe.imageUrl,
       healthScore: recipe.healthScore,
       showButtons: !isCurrentUser,

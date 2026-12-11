@@ -35,10 +35,11 @@ Future<void> shareRecipeAsImage(
       return;
     }
 
+    final localeCode = Localizations.localeOf(context).languageCode;
     await SharePlus.instance.share(
       ShareParams(
         files: [XFile(file.path, mimeType: 'image/png')],
-        text: l10n.shareRecipeDefaultText(recipe.title),
+        text: l10n.shareRecipeDefaultText(recipe.localizedTitle(localeCode)),
         sharePositionOrigin: shareOrigin,
       ),
     );
