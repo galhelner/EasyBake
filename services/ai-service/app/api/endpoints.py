@@ -10,7 +10,11 @@ from app.schemas.ingredient import (
     TranslateIngredientsRequest,
     TranslateIngredientsResponse,
 )
-from app.schemas.recipe import RecipeSchema
+from app.schemas.recipe import (
+    RecipeSchema,
+    TranslateRecipeRequest,
+    TranslateRecipeResponse,
+)
 from app.schemas.requests import (
     ImageRecipeRequest,
     EmbeddingRequest,
@@ -24,6 +28,7 @@ from app.services.llm_service import (
     calculate_health_score,
     generate_ingredients_archive,
     translate_ingredients,
+    translate_recipe,
     generate_embedding,
     generate_recipe_from_image,
     generate_recipe_of_the_day,
@@ -125,6 +130,16 @@ async def translate_ingredients_endpoint(payload: TranslateIngredientsRequest):
     try:
         translated = await translate_ingredients(payload.ingredients)
         return TranslateIngredientsResponse(ingredients=translated)
+    except Exception as e:
+        raise http_exception_from_error(e)
+
+
+@router.post("/translate-recipe", response_model=TranslateRecipeResponse)
+async def translate_recipe_endpoint(payload: TranslateRecipeRequest):
+    logger.info(f"Received request for: /api/translate-recipe (title={payload.title!r})")
+
+    try:
+        return await translate_recipe(payload)
     except Exception as e:
         raise http_exception_from_error(e)
 
