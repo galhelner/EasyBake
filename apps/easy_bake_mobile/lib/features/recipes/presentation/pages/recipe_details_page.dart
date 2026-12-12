@@ -285,7 +285,7 @@ class _RecipeDetailsPageState extends ConsumerState<RecipeDetailsPage> {
                     Navigator.of(dialogContext).pop();
                     if (saveSucceeded &&
                         widget.popRouteAfterSaveAcknowledged &&
-                        context.mounted) {
+                        mounted) {
                       Navigator.of(context).maybePop();
                     }
                   },

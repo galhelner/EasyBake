@@ -54,7 +54,7 @@ class _HomeTabsPageState extends ConsumerState<HomeTabsPage> {
             ),
           );
 
-          if (savedRecipe != null && context.mounted) {
+          if (savedRecipe != null && mounted) {
             final localeCode = Localizations.localeOf(context).languageCode;
             notifyRecipeSaved(savedRecipe.localizedTitle(localeCode));
           }
