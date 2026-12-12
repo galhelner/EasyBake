@@ -80,7 +80,7 @@ function Get-ServiceRebuildReason {
 
   $imageCreatedUtc = ([datetime]::Parse($createdRaw.Trim(), [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::RoundtripKind)).ToUniversalTime()
 
-  $ignoredPattern = '\\(node_modules|dist|venv|\.venv|__pycache__|logs|tmp|\.git|\.pytest_cache)(\\|$)'
+  $ignoredPattern = '\\(node_modules|dist|venv|\.venv|__pycache__|logs|tmp|\.git|\.pytest_cache|\.ruff_cache)(\\|$)'
   $newerFile = Get-ChildItem -Path $ServicePath -Recurse -File -ErrorAction SilentlyContinue |
     Where-Object { $_.FullName -notmatch $ignoredPattern -and $_.LastWriteTimeUtc -gt $imageCreatedUtc } |
     Select-Object -First 1
