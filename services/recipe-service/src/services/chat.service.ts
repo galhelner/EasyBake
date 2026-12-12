@@ -222,6 +222,11 @@ export const initiateChatStream = async ({
   const decoder = new StringDecoder('utf-8');
   let accumulatedAnswer = '';
   let streamBuffer = '';
+  const pendingAttachments: Array<{
+    messageType: string;
+    metadata: Record<string, unknown>;
+    fallbackContent: string;
+  }> = [];
 
   const handleChunk = async (chunk: Buffer): Promise<void> => {
     streamBuffer += decoder.write(chunk);
@@ -239,37 +244,22 @@ export const initiateChatStream = async ({
           if (parsedChunk.type === 'text' && typeof parsedChunk.delta === 'string') {
             accumulatedAnswer += parsedChunk.delta;
           } else if (parsedChunk.type === 'recipeCreated' && parsedChunk.recipe) {
-            await prisma.chefChatMessage.create({
-              data: {
-                userId: user.id,
-                content: parsedChunk.recipe.title || 'Your Recipe',
-                isAi: true,
-                messageType: 'recipePreview',
-                metadata: parsedChunk.recipe,
-                recipeId: currentRecipeId,
-              },
+            pendingAttachments.push({
+              messageType: 'recipePreview',
+              metadata: parsedChunk.recipe,
+              fallbackContent: '',
             });
           } else if (parsedChunk.type === 'searchResults' && Array.isArray(parsedChunk.recipes)) {
-            await prisma.chefChatMessage.create({
-              data: {
-                userId: user.id,
-                content: '',
-                isAi: true,
-                messageType: 'searchResults',
-                metadata: { recipes: parsedChunk.recipes },
-                recipeId: currentRecipeId,
-              },
+            pendingAttachments.push({
+              messageType: 'searchResults',
+              metadata: { recipes: parsedChunk.recipes },
+              fallbackContent: '',
             });
           } else if (parsedChunk.type === 'shoppingListAdded' && Array.isArray(parsedChunk.items)) {
-            await prisma.chefChatMessage.create({
-              data: {
-                userId: user.id,
-                content: '',
-                isAi: true,
-                messageType: 'shoppingListAdded',
-                metadata: { items: parsedChunk.items },
-                recipeId: currentRecipeId,
-              },
+            pendingAttachments.push({
+              messageType: 'shoppingListAdded',
+              metadata: { items: parsedChunk.items },
+              fallbackContent: '',
             });
           } else if (parsedChunk.type === 'metadata') {
             const swaps = parsedChunk.suggested_swaps ||
@@ -277,15 +267,10 @@ export const initiateChatStream = async ({
               parsedChunk.substitutions ||
               parsedChunk.swaps;
             if (Array.isArray(swaps) && swaps.length > 0) {
-              await prisma.chefChatMessage.create({
-                data: {
-                  userId: user.id,
-                  content: 'Suggested Substitutions',
-                  isAi: true,
-                  messageType: 'swapSummary',
-                  metadata: { swaps },
-                  recipeId: currentRecipeId,
-                },
+              pendingAttachments.push({
+                messageType: 'swapSummary',
+                metadata: { swaps },
+                fallbackContent: '',
               });
             }
           }
@@ -301,8 +286,22 @@ export const initiateChatStream = async ({
     if (saved) return;
     saved = true;
     const cleanAnswer = accumulatedAnswer.trim();
-    if (cleanAnswer) {
-      try {
+    try {
+      if (pendingAttachments.length > 0) {
+        for (let i = 0; i < pendingAttachments.length; i += 1) {
+          const attachment = pendingAttachments[i];
+          await prisma.chefChatMessage.create({
+            data: {
+              userId: user.id,
+              content: i === 0 ? cleanAnswer : attachment.fallbackContent,
+              isAi: true,
+              messageType: attachment.messageType,
+              metadata: attachment.metadata as any,
+              recipeId: currentRecipeId,
+            },
+          });
+        }
+      } else if (cleanAnswer) {
         await prisma.chefChatMessage.create({
           data: {
             userId: user.id,
@@ -311,9 +310,9 @@ export const initiateChatStream = async ({
             recipeId: currentRecipeId,
           },
         });
-      } catch (err) {
-        logger.error('Failed to save AI response:', err);
       }
+    } catch (err) {
+      logger.error('Failed to save AI response:', err);
     }
   };
 
