@@ -14,6 +14,7 @@ import '../../../recipes/presentation/widgets/recipe_details/saving_status_card.
 import '../../../recipes/domain/models/recipe_model.dart';
 import '../../../ai-chat/presentation/widgets/ai_chef_chat_typing_dots.dart';
 import '../../../ai-chat/presentation/widgets/ai_chef_recipe_preview.dart';
+import '../../../ai-chat/presentation/widgets/pierre_logo_lightbox.dart';
 import 'chat_avatar.dart';
 import 'shared_recipe_preview_card.dart';
 
@@ -174,14 +175,22 @@ class MessageTile extends ConsumerWidget {
                       ? Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            ChatAvatar(
-                              color: avatarBackgroundColor,
-                              icon: avatarIcon,
-                              imageAsset: avatarImageAsset,
-                              borderColor: isAiAssistant
-                                  ? _aiChefAvatarBorderColor
-                                  : null,
-                              size: 38,
+                            Builder(
+                              builder: (avatarContext) => GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: isAiAssistant
+                                    ? () => showPierreLogoLightbox(avatarContext)
+                                    : null,
+                                child: ChatAvatar(
+                                  color: avatarBackgroundColor,
+                                  icon: avatarIcon,
+                                  imageAsset: avatarImageAsset,
+                                  borderColor: isAiAssistant
+                                      ? _aiChefAvatarBorderColor
+                                      : null,
+                                  size: 38,
+                                ),
+                              ),
                             ),
                           ],
                         )

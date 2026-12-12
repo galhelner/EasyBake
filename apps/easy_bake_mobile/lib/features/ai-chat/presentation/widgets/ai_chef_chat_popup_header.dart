@@ -1,6 +1,8 @@
 import 'package:easy_bake_mobile/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'pierre_logo_lightbox.dart';
+
 class AiChefChatPopupHeader extends StatelessWidget {
   const AiChefChatPopupHeader({
     super.key,
@@ -123,33 +125,41 @@ class _HeaderPierreAvatar extends StatelessWidget {
         children: [
           Opacity(
             opacity: showPortrait ? 1.0 : 0.0,
-            child: Container(
-              width: 52.0,
-              height: 52.0,
-              padding: const EdgeInsets.all(2.0),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: const LinearGradient(
-                  begin: AlignmentDirectional.topStart,
-                  end: AlignmentDirectional.bottomEnd,
-                  colors: [Color(0xFFF6FAFF), Color(0xFFDDEBFF)],
-                ),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.85),
-                  width: 1.5,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF0F3559).withValues(alpha: 0.28),
-                    blurRadius: 10.0,
-                    offset: const Offset(0, 4),
+            child: Builder(
+              builder: (avatarContext) => GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: showPortrait
+                    ? () => showPierreLogoLightbox(avatarContext)
+                    : null,
+                child: Container(
+                  width: 52.0,
+                  height: 52.0,
+                  padding: const EdgeInsets.all(2.0),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(
+                      begin: AlignmentDirectional.topStart,
+                      end: AlignmentDirectional.bottomEnd,
+                      colors: [Color(0xFFF6FAFF), Color(0xFFDDEBFF)],
+                    ),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      width: 1.5,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF0F3559).withValues(alpha: 0.28),
+                        blurRadius: 10.0,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              child: ClipOval(
-                child: Image.asset(
-                  'assets/pierre_portrait.png',
-                  fit: BoxFit.contain,
+                  child: ClipOval(
+                    child: Image.asset(
+                      'assets/pierre_portrait.png',
+                      fit: BoxFit.contain,
+                    ),
+                  ),
                 ),
               ),
             ),

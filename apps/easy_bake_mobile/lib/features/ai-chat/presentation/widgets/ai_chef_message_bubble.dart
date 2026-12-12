@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'chat_message_builder.dart';
+import 'pierre_logo_lightbox.dart';
 
 class AiChefMessageBubble extends StatelessWidget {
   const AiChefMessageBubble({
@@ -204,33 +205,37 @@ class _MessagePierreAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 36.0,
-      height: 36.0,
-      padding: const EdgeInsets.all(1.5),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: const LinearGradient(
-          begin: AlignmentDirectional.topStart,
-          end: AlignmentDirectional.bottomEnd,
-          colors: [Color(0xFFF6FAFF), Color(0xFFDDEBFF)],
-        ),
-        border: Border.all(
-          color: const Color(0xFF8BB3D6).withValues(alpha: 0.55),
-          width: 1.0,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF17324B).withValues(alpha: 0.08),
-            blurRadius: 6.0,
-            offset: const Offset(0, 2),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => showPierreLogoLightbox(context),
+      child: Container(
+        width: 36.0,
+        height: 36.0,
+        padding: const EdgeInsets.all(1.5),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: const LinearGradient(
+            begin: AlignmentDirectional.topStart,
+            end: AlignmentDirectional.bottomEnd,
+            colors: [Color(0xFFF6FAFF), Color(0xFFDDEBFF)],
           ),
-        ],
-      ),
-      child: ClipOval(
-        child: Image.asset(
-          'assets/pierre_portrait.png',
-          fit: BoxFit.contain,
+          border: Border.all(
+            color: const Color(0xFF8BB3D6).withValues(alpha: 0.55),
+            width: 1.0,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF17324B).withValues(alpha: 0.08),
+              blurRadius: 6.0,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: ClipOval(
+          child: Image.asset(
+            'assets/pierre_portrait.png',
+            fit: BoxFit.contain,
+          ),
         ),
       ),
     );
