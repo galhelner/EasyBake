@@ -17,6 +17,7 @@ from app.core.config import get_settings
 from app.core.logger import get_logger
 from app.services.llm_service import (
     format_error_summary,
+    generate_chat_status,
     get_effective_model,
     is_fallback_worthy_error,
     mark_model_unavailable,
@@ -135,8 +136,32 @@ class AgentService:
             f"[{sid}] Chat started (page={page_context}, recipe={recipe_id or 'none'}, history={len(history or [])})"
         )
 
+        sent_intents: set[str] = set()
+        agent_completed = False
+
+        async def emit_intent(intent: str, message: Optional[str] = None) -> None:
+            if agent_completed or sent_intents:
+                return
+            sent_intents.add(intent)
+            payload: dict[str, str] = {"type": "intent", "intent": intent}
+            if message and message.strip():
+                payload["message"] = message.strip()
+            await queue.put(payload)
+
+        async def emit_ai_status() -> None:
+            try:
+                status = await generate_chat_status(prompt, page_context)
+                await emit_intent(status.intent, status.message)
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:
+                logger.debug(f"[{sid}] Skipping AI status pre-message: {format_error_summary(e)}")
+
+        status_task = asyncio.create_task(emit_ai_status())
+
         # Create an async task to run the agent
         async def run_agent():
+            nonlocal agent_completed
             try:
                 # Check if session already exists, else create it
                 session = await self.sessions.get_session(app_name="EasyBake", user_id="default_user", session_id=session_id)
@@ -169,9 +194,14 @@ class AgentService:
                         active_agents.append(author)
 
                     if event.actions and event.actions.transfer_to_agent:
+                        target_agent = event.actions.transfer_to_agent
                         logger.debug(
-                            f"[{sid}] Delegated: {author} -> {event.actions.transfer_to_agent}"
+                            f"[{sid}] Delegated: {author} -> {target_agent}"
                         )
+                        if target_agent == "shopping_list_specialist_agent":
+                            await emit_intent("ADD_TO_SHOPPING_LIST")
+                        elif target_agent == "kitchen_assistant_agent":
+                            await emit_intent("KITCHEN_ASSISTANT")
 
                     if event.actions and event.actions.escalate:
                         logger.debug(f"[{sid}] Escalated: {author}")
@@ -184,6 +214,12 @@ class AgentService:
                             tool_call_count += 1
                             arg_keys = _format_tool_arg_keys(fc.args)
                             logger.debug(f"[{sid}] Tool call: {fc.name}({arg_keys}) by {author}")
+                            if fc.name == "create_recipe":
+                                await emit_intent("CREATE_RECIPE")
+                            elif fc.name == "search_user_recipes":
+                                await emit_intent("SEARCH_RECIPES")
+                            elif fc.name in ("add_to_shopping_list", "add_recipe_to_shopping_list"):
+                                await emit_intent("ADD_TO_SHOPPING_LIST")
 
                     function_responses = event.get_function_responses()
                     if function_responses:
@@ -223,6 +259,9 @@ class AgentService:
                 )
                 await queue.put({"type": "error", "message": "AI assistant encountered an error. Please try again."})
             finally:
+                agent_completed = True
+                if not status_task.done():
+                    status_task.cancel()
                 await queue.put("[DONE]")
 
         # Start the runner task in the background

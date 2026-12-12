@@ -3,7 +3,7 @@ import json
 import time
 from functools import lru_cache
 from pathlib import Path
-from typing import TypeVar
+from typing import Literal, TypeVar
 
 from google import genai
 from google.genai import types
@@ -469,3 +469,34 @@ def _translate_recipe_bilingual_sync(payload: TranslateRecipeRequest) -> Transla
 
 async def translate_recipe(payload: TranslateRecipeRequest) -> TranslateRecipeResponse:
     return await asyncio.to_thread(_translate_recipe_bilingual_sync, payload)
+
+
+class ChatStatusResponse(BaseModel):
+    intent: Literal["CREATE_RECIPE", "SEARCH_RECIPES", "ADD_TO_SHOPPING_LIST", "KITCHEN_ASSISTANT"]
+    message: str
+
+
+def _generate_chat_status_sync(prompt: str, page_context: str) -> ChatStatusResponse:
+    fast_model = settings.gemini_fallback_model or settings.gemini_model
+    response = get_genai_client().models.generate_content(
+        model=fast_model,
+        contents=f"page_context: {page_context}\nuser_message: {prompt}",
+        config=types.GenerateContentConfig(
+            system_instruction=_load_instruction("chat_status.md"),
+            temperature=0.2,
+            max_output_tokens=120,
+            response_mime_type="application/json",
+            response_schema=ChatStatusResponse,
+        ),
+    )
+
+    parsed_response = response.parsed
+    if parsed_response is None:
+        raise ValueError("Model returned empty chat status")
+    if isinstance(parsed_response, ChatStatusResponse):
+        return parsed_response
+    return ChatStatusResponse.model_validate(parsed_response)
+
+
+async def generate_chat_status(prompt: str, page_context: str) -> ChatStatusResponse:
+    return await asyncio.to_thread(_generate_chat_status_sync, prompt, page_context)

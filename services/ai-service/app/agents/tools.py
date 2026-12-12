@@ -123,6 +123,7 @@ async def create_recipe(prompt: str) -> dict:
 class SearchResultRecipeInput(BaseModel):
     id: str
     title: str
+    titleHe: str | None = None
     healthScore: int
     imageUrl: str
     ingredients: list[str]

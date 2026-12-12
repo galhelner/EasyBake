@@ -168,3 +168,60 @@ async def test_agent_chat_logs_warning_when_tool_returns_error(caplog):
         "[sess-err] Tool error: add_to_shopping_list -> Unauthorized" in m
         for m in warning_messages
     )
+
+
+async def test_agent_chat_emits_intent_events_once_per_turn(monkeypatch):
+    async def run_events(prompt, events, status_result=None, status_error=None):
+        async def fake_generate_chat_status(p, ctx):
+            if status_error is not None:
+                raise status_error
+            return status_result
+
+        monkeypatch.setattr(agent_service_module, "generate_chat_status", fake_generate_chat_status)
+
+        class _FakeRunner:
+            async def run_async(self, user_id, session_id, new_message):
+                for event in events:
+                    yield event
+
+        service = object.__new__(agent_service_module.AgentService)
+        service.sessions = _FakeSessions()
+        service.runner = _FakeRunner()
+        return [
+            item
+            async for item in service.chat_stream(
+                prompt=prompt,
+                page_context="home",
+                session_id="sess-intent",
+            )
+        ]
+
+    # Parallel AI status succeeds and emits fluent message without duplicating on tool calls
+    create_stream = await run_events(
+        "Create a recipe for me",
+        [
+            _make_event(author="root_router_agent", transfer_to_agent="recipe_specialist_agent"),
+            _make_event(
+                author="recipe_specialist_agent",
+                function_calls=[SimpleNamespace(name="create_recipe", args={"prompt": "cake"})],
+            ),
+            _make_event(author="recipe_specialist_agent", text="Done!"),
+        ],
+        status_result=SimpleNamespace(intent="CREATE_RECIPE", message="Whipping up a recipe for you..."),
+    )
+    assert {"type": "intent", "intent": "CREATE_RECIPE", "message": "Whipping up a recipe for you..."} in create_stream
+    assert sum(1 for i in create_stream if isinstance(i, dict) and i.get("type") == "intent") == 1
+
+    # If AI status fails, ADK delegation/tool fallback still emits intent once
+    fallback_stream = await run_events(
+        "תוסיף חלב לקניות",
+        [
+            _make_event(author="root_router_agent", transfer_to_agent="shopping_list_specialist_agent"),
+            _make_event(
+                author="shopping_list_specialist_agent",
+                function_calls=[SimpleNamespace(name="add_to_shopping_list", args={"items": []})],
+            ),
+        ],
+        status_error=RuntimeError("timeout"),
+    )
+    assert fallback_stream.count({"type": "intent", "intent": "ADD_TO_SHOPPING_LIST"}) == 1
