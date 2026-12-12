@@ -689,285 +689,268 @@ class _RecipeDetailsTimerCardState extends State<RecipeDetailsTimerCard>
         ? 0.0
         : (_remainingSeconds / _selectedDurationSeconds).clamp(0.0, 1.0);
 
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 280),
-      reverseDuration: const Duration(milliseconds: 220),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
-      transitionBuilder: (child, animation) {
-        final fade = CurvedAnimation(parent: animation, curve: Curves.easeOut);
-        final size = CurvedAnimation(
-          parent: animation,
-          curve: Curves.easeOutCubic,
-        );
-        return FadeTransition(
-          opacity: fade,
-          child: SizeTransition(
-            sizeFactor: size,
-              alignment: Alignment.topLeft,
-            child: ScaleTransition(
-              alignment: Alignment.topLeft,
-              scale: Tween<double>(begin: 0.98, end: 1).animate(size),
-              child: child,
-            ),
-          ),
-        );
-      },
-      layoutBuilder: (currentChild, previousChildren) {
-        return Stack(
-          alignment: Alignment.topLeft,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
           children: [
-            ...previousChildren,
-            // ignore: use_null_aware_elements
-            if (currentChild case final child?) child,
-          ],
-        );
-      },
-      child: _isExpanded
-          ? RepaintBoundary(
-              key: const ValueKey('timer-expanded'),
-              child: Container(
-                margin: const EdgeInsets.only(bottom: 18),
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFE6F2FF), Color(0xFFF8FCFF)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFBCD6EE)),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x14000000),
-                      blurRadius: 14,
-                      offset: Offset(0, 5),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 34,
-                          height: 34,
-                          decoration: BoxDecoration(
-                            color: kRecipeDetailsPrimaryBlue.withValues(
-                              alpha: 0.1,
-                            ),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Icon(
-                            Icons.timer_outlined,
-                            color: kRecipeDetailsPrimaryBlue,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l10n.timerKitchenTitle,
-                                style: const TextStyle(
-                                  color: kRecipeDetailsPrimaryBlue,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              SizedBox(height: 2),
-                              Text(
-                                l10n.timerKitchenSubtitle,
-                                style: const TextStyle(
-                                  color: Color(0xFF4A607A),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: l10n.timerCloseTooltip,
-                          onPressed: () {
-                            setState(() {
-                              _isExpanded = false;
-                            });
-                          },
-                          icon: Container(
-                            width: 28,
-                            height: 28,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: const Color(0xFFC7D9EC),
-                              ),
-                            ),
-                            child: const Icon(
-                              Icons.close_rounded,
-                              size: 16,
-                              color: kRecipeDetailsPrimaryBlue,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    Center(
-                      child: Text(
-                        _formatClock(_remainingSeconds),
-                        style: const TextStyle(
-                          color: kRecipeDetailsPrimaryBlue,
-                          fontSize: 34,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.7,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(999),
-                      child: LinearProgressIndicator(
-                        minHeight: 8,
-                        value: progress,
-                        backgroundColor: const Color(0xFFD8E6F3),
-                        valueColor: const AlwaysStoppedAnimation<Color>(
-                          Color(0xFF6A9CC8),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (final seconds in _suggestedSeconds) ...[
-                            ChoiceChip(
-                              label: Text(_formatChipLabel(seconds)),
-                              selected: _selectedDurationSeconds == seconds,
-                              selectedColor: const Color(0xFFB4D3EC),
-                              labelStyle: TextStyle(
-                                color: _selectedDurationSeconds == seconds
-                                    ? kRecipeDetailsPrimaryBlue
-                                    : const Color(0xFF4A607A),
-                                fontWeight: FontWeight.w600,
-                              ),
-                              onSelected: (_) => _pickSuggestion(seconds),
-                            ),
-                            const SizedBox(width: 8),
-                          ],
-                          ActionChip(
-                            label: Text(l10n.timerCustomButtonLabel),
-                            avatar: const Icon(
-                              Icons.edit_calendar_outlined,
-                              size: 18,
-                            ),
-                            onPressed: _openCustomDurationPicker,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: FilledButton.icon(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: kRecipeDetailsPrimaryBlue,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                            ),
-                            onPressed: _isRunning ? _pause : _startOrResume,
-                            icon: Icon(
-                              _isRunning
-                                  ? Icons.pause_rounded
-                                  : Icons.play_arrow_rounded,
-                            ),
-                            label: Text(
-                              _isRunning
-                                  ? l10n.timerPauseButtonLabel
-                                  : l10n.timerStartButtonLabel,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: kRecipeDetailsPrimaryBlue,
-                            side: const BorderSide(color: Color(0xFF9AB8D3)),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 12,
-                            ),
-                          ),
-                          onPressed: _reset,
-                          icon: const Icon(Icons.replay_rounded),
-                          label: Text(l10n.timerResetButtonLabel),
-                        ),
-                      ],
-                    ),
-                  ],
+            Expanded(
+              child: Text(
+                l10n.cookingStepsTitle,
+                style: const TextStyle(
+                  color: kRecipeDetailsPrimaryBlue,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.1,
                 ),
               ),
-            )
-          : Padding(
-              key: const ValueKey('timer-collapsed'),
-              padding: const EdgeInsets.only(bottom: 18),
-              child: Tooltip(
-                message: l10n.timerOpenTooltip,
+            ),
+            const SizedBox(width: 12),
+            Tooltip(
+              message: _isExpanded
+                  ? l10n.timerCloseTooltip
+                  : l10n.timerOpenTooltip,
+              child: Material(
+                color: _isExpanded
+                    ? kRecipeDetailsAccentBlue
+                    : Colors.white,
+                borderRadius: BorderRadius.circular(999),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(999),
                   onTap: () {
                     setState(() {
-                      _isExpanded = true;
+                      _isExpanded = !_isExpanded;
                     });
                   },
-                  child: Ink(
-                    width: 48,
-                    height: 48,
+                  child: Container(
+                    height: 34,
+                    padding: const EdgeInsetsDirectional.fromSTEB(10, 0, 12, 0),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE1EFFC),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: const Color(0xFF9EC3E4)),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x14000000),
-                          blurRadius: 8,
-                          offset: Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Stack(
-                      children: [
-                        const Center(
-                          child: Icon(
-                            Icons.timer_outlined,
-                            color: kRecipeDetailsPrimaryBlue,
-                            size: 24,
-                          ),
-                        ),
-                        if (_isRunning)
-                          Positioned(
-                            right: 7,
-                            top: 7,
-                            child: Container(
-                              width: 10,
-                              height: 10,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFF2DBF6A),
-                                shape: BoxShape.circle,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: _isExpanded
+                            ? kRecipeDetailsAccentBlue
+                            : kRecipeDetailsBorderColor,
+                      ),
+                      boxShadow: _isExpanded
+                          ? null
+                          : const [
+                              BoxShadow(
+                                color: Color(0x0D0F3559),
+                                blurRadius: 8,
+                                offset: Offset(0, 2),
                               ),
+                            ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_isRunning) ...[
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF2DBF6A),
+                              shape: BoxShape.circle,
                             ),
                           ),
+                          const SizedBox(width: 6),
+                        ] else ...[
+                          Icon(
+                            Icons.timer_outlined,
+                            size: 16,
+                            color: _isExpanded
+                                ? Colors.white
+                                : kRecipeDetailsAccentBlue,
+                          ),
+                          const SizedBox(width: 5),
+                        ],
+                        Text(
+                          _isRunning
+                              ? _formatClock(_remainingSeconds)
+                              : l10n.timerKitchenTitle,
+                          style: TextStyle(
+                            color: _isExpanded
+                                ? Colors.white
+                                : kRecipeDetailsAccentBlue,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ],
                     ),
                   ),
                 ),
               ),
             ),
+          ],
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOutCubic,
+          alignment: AlignmentDirectional.topCenter,
+          child: _isExpanded
+              ? Container(
+                  margin: const EdgeInsets.only(top: 12),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: kRecipeDetailsBorderColor),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x0D0F3559),
+                        blurRadius: 14,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            _formatClock(_remainingSeconds),
+                            style: const TextStyle(
+                              color: kRecipeDetailsPrimaryBlue,
+                              fontSize: 28,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                          const Spacer(),
+                          IconButton(
+                            tooltip: l10n.timerCloseTooltip,
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () {
+                              setState(() {
+                                _isExpanded = false;
+                              });
+                            },
+                            icon: const Icon(
+                              Icons.keyboard_arrow_up_rounded,
+                              color: Color(0xFF5A7188),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: LinearProgressIndicator(
+                          minHeight: 6,
+                          value: progress,
+                          backgroundColor: const Color(0xFFE7EFF7),
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            kRecipeDetailsAccentBlue,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final seconds in _suggestedSeconds) ...[
+                              ChoiceChip(
+                                label: Text(_formatChipLabel(seconds)),
+                                selected: _selectedDurationSeconds == seconds,
+                                selectedColor: const Color(0xFFDDEBFF),
+                                backgroundColor: const Color(0xFFF6FAFF),
+                                side: BorderSide(
+                                  color: _selectedDurationSeconds == seconds
+                                      ? kRecipeDetailsSoftBlue
+                                      : kRecipeDetailsBorderColor,
+                                ),
+                                labelStyle: TextStyle(
+                                  color: kRecipeDetailsPrimaryBlue,
+                                  fontSize: 12.5,
+                                  fontWeight: _selectedDurationSeconds == seconds
+                                      ? FontWeight.w700
+                                      : FontWeight.w600,
+                                ),
+                                onSelected: (_) => _pickSuggestion(seconds),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                            ActionChip(
+                              label: Text(l10n.timerCustomButtonLabel),
+                              backgroundColor: const Color(0xFFF6FAFF),
+                              side: const BorderSide(
+                                color: kRecipeDetailsBorderColor,
+                              ),
+                              avatar: const Icon(
+                                Icons.edit_calendar_outlined,
+                                size: 16,
+                                color: kRecipeDetailsAccentBlue,
+                              ),
+                              labelStyle: const TextStyle(
+                                color: kRecipeDetailsAccentBlue,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              onPressed: _openCustomDurationPicker,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: FilledButton.icon(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: kRecipeDetailsAccentBlue,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 11,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              onPressed: _isRunning ? _pause : _startOrResume,
+                              icon: Icon(
+                                _isRunning
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded,
+                                size: 20,
+                              ),
+                              label: Text(
+                                _isRunning
+                                    ? l10n.timerPauseButtonLabel
+                                    : l10n.timerStartButtonLabel,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: kRecipeDetailsAccentBlue,
+                              side: const BorderSide(
+                                color: kRecipeDetailsBorderColor,
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 11,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            onPressed: _reset,
+                            icon: const Icon(Icons.replay_rounded, size: 18),
+                            label: Text(l10n.timerResetButtonLabel),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
+      ],
     );
   }
 }

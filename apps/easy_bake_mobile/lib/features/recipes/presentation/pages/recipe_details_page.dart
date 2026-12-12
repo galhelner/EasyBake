@@ -46,6 +46,11 @@ class RecipeDetailsPage extends ConsumerStatefulWidget {
 
 class _RecipeDetailsPageState extends ConsumerState<RecipeDetailsPage> {
   static const _kLogoAssetPath = 'assets/app_logo.png';
+  static const double _kExpandedHeaderHeight = 196;
+  static const double _kCollapsedToolbarHeight = 56;
+
+  final ScrollController _scrollController = ScrollController();
+  final ValueNotifier<double> _collapseProgress = ValueNotifier<double>(0);
 
   late RecipeModel _recipe;
   _RecipeDetailTab _selectedTab = _RecipeDetailTab.ingredients;
@@ -58,7 +63,27 @@ class _RecipeDetailsPageState extends ConsumerState<RecipeDetailsPage> {
   void initState() {
     super.initState();
     _recipe = widget.initialRecipe;
+    _scrollController.addListener(_onScroll);
     _refreshRecipeData();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    _collapseProgress.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) {
+      return;
+    }
+    const maxScroll = _kExpandedHeaderHeight - _kCollapsedToolbarHeight;
+    final next = (_scrollController.offset / maxScroll).clamp(0.0, 1.0);
+    if ((next - _collapseProgress.value).abs() > 0.01) {
+      _collapseProgress.value = next;
+    }
   }
 
   Future<void> _refreshRecipeData() async {
@@ -341,66 +366,106 @@ class _RecipeDetailsPageState extends ConsumerState<RecipeDetailsPage> {
           children: [
             if (_isRefreshing)
               const RecipeDetailsSkeleton()
-            else ...[
-              SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 180),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    RecipeDetailsTopBar(
-                      onBack: () => Navigator.of(context).maybePop(),
-                      onMenuSelected: _handleMenuAction,
-                      isMenuDisabled: _isDeleting || _isSharing,
-                      showSaveButton: widget.showSaveButton,
-                      onSave: showSavingDialogAndSave,
-                      onShare: _isSharing ? null : _shareRecipe,
-                    ),
-                    const SizedBox(height: 10),
-                    RecipeDetailsHero(
-                      title: _recipe.localizedTitle(localeCode),
-                      imageUrl: _recipe.imageUrl,
-                      recipeBy: _recipe.recipeBy,
-                    ),
-                    const SizedBox(height: 20),
-                    RecipeDetailsTabBar(
-                      isIngredientsSelected:
-                          _selectedTab == _RecipeDetailTab.ingredients,
-                      onIngredientsTap: () {
-                        setState(() {
-                          _selectedTab = _RecipeDetailTab.ingredients;
-                        });
-                      },
-                      onInstructionsTap: () {
-                        setState(() {
-                          _selectedTab = _RecipeDetailTab.instructions;
-                        });
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    if (_selectedTab == _RecipeDetailTab.ingredients)
-                      RecipeDetailsIngredientList(
-                        items: ingredients,
-                        amountsByName: _recipe.localizedIngredientAmounts(
-                          localeCode,
-                        ),
-                        scale: _ingredientScale,
-                        onScaleChanged: (value) {
-                          setState(() {
-                            _ingredientScale = value;
-                          });
+            else
+              CustomScrollView(
+                controller: _scrollController,
+                slivers: [
+                  SliverAppBar(
+                    pinned: true,
+                    elevation: 0,
+                    scrolledUnderElevation: 0,
+                    backgroundColor: kRecipeDetailsPageBackground,
+                    surfaceTintColor: Colors.transparent,
+                    automaticallyImplyLeading: false,
+                    toolbarHeight: _kCollapsedToolbarHeight,
+                    expandedHeight: _kExpandedHeaderHeight,
+                    titleSpacing: 0,
+                    title: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: ValueListenableBuilder<double>(
+                        valueListenable: _collapseProgress,
+                        builder: (context, progress, _) {
+                          final titleOpacity = ((progress - 0.65) / 0.35).clamp(
+                            0.0,
+                            1.0,
+                          );
+                          return RecipeDetailsTopBar(
+                            onBack: () => Navigator.of(context).maybePop(),
+                            onMenuSelected: _handleMenuAction,
+                            isMenuDisabled: _isDeleting || _isSharing,
+                            showSaveButton: widget.showSaveButton,
+                            onSave: showSavingDialogAndSave,
+                            onShare: _isSharing ? null : _shareRecipe,
+                            collapsedTitle: _recipe.localizedTitle(localeCode),
+                            collapsedTitleOpacity: titleOpacity,
+                          );
                         },
-                      )
-                    else
-                      RecipeDetailsInstructionList(
-                        items: instructions,
-                        onAddInstructions: widget.showSaveButton
-                            ? null
-                            : () => _openEditRecipePage(focusInstructions: true),
                       ),
-                  ],
-                ),
+                    ),
+                    flexibleSpace: FlexibleSpaceBar(
+                      collapseMode: CollapseMode.parallax,
+                      background: Padding(
+                        padding: const EdgeInsets.only(top: 52),
+                        child: RecipeDetailsHero(
+                          title: _recipe.localizedTitle(localeCode),
+                          imageUrl: _recipe.imageUrl,
+                          recipeBy: _recipe.recipeBy,
+                        ),
+                      ),
+                    ),
+                  ),
+                  SliverPersistentHeader(
+                    pinned: true,
+                    delegate: _StickyTabBarDelegate(
+                      child: Container(
+                        color: kRecipeDetailsPageBackground,
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                        alignment: Alignment.center,
+                        child: RecipeDetailsTabBar(
+                          isIngredientsSelected:
+                              _selectedTab == _RecipeDetailTab.ingredients,
+                          onIngredientsTap: () {
+                            setState(() {
+                              _selectedTab = _RecipeDetailTab.ingredients;
+                            });
+                          },
+                          onInstructionsTap: () {
+                            setState(() {
+                              _selectedTab = _RecipeDetailTab.instructions;
+                            });
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 160),
+                    sliver: SliverToBoxAdapter(
+                      child: _selectedTab == _RecipeDetailTab.ingredients
+                          ? RecipeDetailsIngredientList(
+                              items: ingredients,
+                              amountsByName: _recipe.localizedIngredientAmounts(
+                                localeCode,
+                              ),
+                              scale: _ingredientScale,
+                              onScaleChanged: (value) {
+                                setState(() {
+                                  _ingredientScale = value;
+                                });
+                              },
+                            )
+                          : RecipeDetailsInstructionList(
+                              items: instructions,
+                              onAddInstructions: widget.showSaveButton
+                                  ? null
+                                  : () => _openEditRecipePage(
+                                      focusInstructions: true,
+                                    ),
+                            ),
+                    ),
+                  ),
+                ],
               ),
-            ],
             if (_isDeleting)
               Positioned.fill(
                 child: ColoredBox(
@@ -463,5 +528,31 @@ class _RecipeDetailsPageState extends ConsumerState<RecipeDetailsPage> {
         ),
       ),
     );
+  }
+}
+
+class _StickyTabBarDelegate extends SliverPersistentHeaderDelegate {
+  const _StickyTabBarDelegate({required this.child});
+
+  final Widget child;
+
+  @override
+  double get minExtent => 64;
+
+  @override
+  double get maxExtent => 64;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return child;
+  }
+
+  @override
+  bool shouldRebuild(covariant _StickyTabBarDelegate oldDelegate) {
+    return oldDelegate.child != child;
   }
 }

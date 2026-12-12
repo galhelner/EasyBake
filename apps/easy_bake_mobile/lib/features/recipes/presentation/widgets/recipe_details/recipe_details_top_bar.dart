@@ -13,6 +13,8 @@ class RecipeDetailsTopBar extends StatelessWidget {
     this.showSaveButton = false,
     this.onSave,
     this.onShare,
+    this.collapsedTitle,
+    this.collapsedTitleOpacity = 0.0,
   });
 
   final VoidCallback onBack;
@@ -21,153 +23,102 @@ class RecipeDetailsTopBar extends StatelessWidget {
   final bool showSaveButton;
   final VoidCallback? onSave;
   final VoidCallback? onShare;
+  final String? collapsedTitle;
+  final double collapsedTitleOpacity;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Row(
       children: [
-        InkWell(
-          borderRadius: BorderRadius.circular(12),
+        _TopBarIconButton(
+          tooltip: l10n.backButtonLabel,
           onTap: onBack,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.arrow_back_ios_new,
-                  size: 16,
-                  color: kRecipeDetailsPrimaryBlue,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  l10n.backButtonLabel,
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: kRecipeDetailsPrimaryBlue,
-                  ),
-                ),
-              ],
-            ),
+          child: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            size: 18,
+            color: kRecipeDetailsPrimaryBlue,
           ),
         ),
-        const Spacer(),
-        if (showSaveButton) ...[
-          if (onShare != null) ...[
-            Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: onShare,
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFFFFFFFF), Color(0xFFF3F7FC)],
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFD5DFEC)),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x1A304466),
-                        blurRadius: 12,
-                        offset: Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.ios_share_rounded,
-                    size: 20,
+        if (collapsedTitle != null && collapsedTitleOpacity > 0.01)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Opacity(
+                opacity: collapsedTitleOpacity.clamp(0.0, 1.0),
+                child: Text(
+                  collapsedTitle!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
                     color: kRecipeDetailsPrimaryBlue,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
+              ),
+            ),
+          )
+        else
+          const Spacer(),
+        if (showSaveButton) ...[
+          if (onShare != null) ...[
+            _TopBarIconButton(
+              tooltip: l10n.shareActionLabel,
+              onTap: onShare,
+              child: const Icon(
+                Icons.ios_share_rounded,
+                size: 19,
+                color: kRecipeDetailsPrimaryBlue,
               ),
             ),
             const SizedBox(width: 8),
           ],
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () {
-                if (onSave != null) {
-                  showSaveConfirmationDialog(context, onSave: onSave!);
-                }
-              },
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFFFFFFFF), Color(0xFFF3F7FC)],
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFD5DFEC)),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x1A304466),
-                      blurRadius: 12,
-                      offset: Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.bookmark,
-                  size: 22,
-                  color: kRecipeDetailsPrimaryBlue,
-                ),
-              ),
+          _TopBarIconButton(
+            tooltip: l10n.saveTooltip,
+            onTap: () {
+              if (onSave != null) {
+                showSaveConfirmationDialog(context, onSave: onSave!);
+              }
+            },
+            child: const Icon(
+              Icons.bookmark_outline_rounded,
+              size: 21,
+              color: kRecipeDetailsPrimaryBlue,
             ),
           ),
         ] else
-          PopupMenuButton<String>(
-            enabled: !isMenuDisabled,
-            onSelected: isMenuDisabled ? null : onMenuSelected,
-            color: Colors.white,
-            elevation: 14,
-            shadowColor: const Color(0x29304466),
-            surfaceTintColor: Colors.white,
-            constraints: const BoxConstraints(minWidth: 236),
-            menuPadding: const EdgeInsets.all(8),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-              side: const BorderSide(color: Color(0xFFE4EAF2)),
-            ),
-            position: PopupMenuPosition.under,
-            offset: const Offset(0, 8),
-            tooltip: l10n.recipeActionsTooltip,
-            icon: Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFFFFFFFF), Color(0xFFF3F7FC)],
-                ),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFD5DFEC)),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x1A304466),
-                    blurRadius: 12,
-                    offset: Offset(0, 4),
+          _TopBarButtonSurface(
+            child: PopupMenuButton<String>(
+              enabled: !isMenuDisabled,
+              onSelected: isMenuDisabled ? null : onMenuSelected,
+              color: Colors.white,
+              elevation: 12,
+              shadowColor: const Color(0x1F0F3559),
+              surfaceTintColor: Colors.white,
+              constraints: const BoxConstraints(minWidth: 236),
+              menuPadding: const EdgeInsets.all(8),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: const BorderSide(color: kRecipeDetailsBorderColor),
+              ),
+              position: PopupMenuPosition.under,
+              offset: const Offset(0, 8),
+              tooltip: l10n.recipeActionsTooltip,
+              borderRadius: BorderRadius.circular(14),
+              child: SizedBox(
+                width: 40,
+                height: 40,
+                child: Center(
+                  child: Icon(
+                    Icons.more_horiz_rounded,
+                    size: 22,
+                    color: isMenuDisabled
+                        ? const Color(0xFF9BA8B7)
+                        : kRecipeDetailsPrimaryBlue,
                   ),
-                ],
+                ),
               ),
-              child: Icon(
-                Icons.more_horiz,
-                size: 22,
-                color: isMenuDisabled
-                    ? const Color(0xFF9BA8B7)
-                    : kRecipeDetailsPrimaryBlue,
-              ),
-            ),
             itemBuilder: (context) => [
               PopupMenuItem<String>(
                 height: 68,
@@ -213,7 +164,66 @@ class RecipeDetailsTopBar extends StatelessWidget {
               ),
             ],
           ),
+          ),
       ],
+    );
+  }
+}
+
+class _TopBarButtonSurface extends StatelessWidget {
+  const _TopBarButtonSurface({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: kRecipeDetailsBorderColor),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x120F3559),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: child,
+      ),
+    );
+  }
+}
+
+class _TopBarIconButton extends StatelessWidget {
+  const _TopBarIconButton({
+    required this.tooltip,
+    required this.onTap,
+    required this.child,
+  });
+
+  final String tooltip;
+  final VoidCallback? onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: _TopBarButtonSurface(
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Center(child: child),
+        ),
+      ),
     );
   }
 }

@@ -20,26 +20,18 @@ class RecipeDetailsTabBar extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return SizedBox(
       width: double.infinity,
-      height: 54,
+      height: 48,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: const Color(0xFFE3EDF6),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFC2D6E8)),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x11000000),
-              blurRadius: 10,
-              offset: Offset(0, 3),
-            ),
-          ],
+          color: const Color(0xFFE7EFF7),
+          borderRadius: BorderRadius.circular(14),
         ),
         child: Padding(
           padding: const EdgeInsets.all(4),
           child: Stack(
             children: [
               AnimatedAlign(
-                duration: const Duration(milliseconds: 160),
+                duration: const Duration(milliseconds: 180),
                 curve: Curves.easeOutCubic,
                 alignment: isIngredientsSelected
                     ? AlignmentDirectional.centerStart
@@ -49,18 +41,13 @@ class RecipeDetailsTabBar extends StatelessWidget {
                   heightFactor: 1,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF7BAED5), Color(0xFF5B9ACC)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFF4E7FA8)),
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(10),
                       boxShadow: const [
                         BoxShadow(
-                          color: Color(0x26000000),
-                          blurRadius: 10,
-                          offset: Offset(0, 4),
+                          color: Color(0x140F3559),
+                          blurRadius: 8,
+                          offset: Offset(0, 2),
                         ),
                       ],
                     ),
@@ -110,33 +97,31 @@ class _SegmentButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final activeColor = kRecipeDetailsPrimaryBlue;
+    const inactiveColor = Color(0xFF5A7188);
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         child: Center(
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
                 icon,
-                size: 17,
-                color: selected
-                    ? Colors.white
-                    : kRecipeDetailsPrimaryBlue.withValues(alpha: 0.86),
+                size: 16,
+                color: selected ? activeColor : inactiveColor,
               ),
               const SizedBox(width: 6),
               AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 140),
+                duration: const Duration(milliseconds: 150),
                 curve: Curves.easeOut,
                 style: TextStyle(
-                  color: selected
-                      ? Colors.white
-                      : kRecipeDetailsPrimaryBlue.withValues(alpha: 0.86),
-                  fontSize: 14,
+                  color: selected ? activeColor : inactiveColor,
+                  fontSize: 13.5,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                  letterSpacing: 0.15,
                 ),
                 child: Text(label, maxLines: 1, overflow: TextOverflow.fade),
               ),
