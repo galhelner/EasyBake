@@ -71,6 +71,7 @@ EasyBake is an AI-powered culinary companion platform consisting of a Flutter mo
   - Build: `npm run build` (`tsc`)
 - **`services/ai-service`**:
   - Syntax / compile check: `.\venv\Scripts\python.exe -m py_compile app/main.py` (or target modified Python files)
+  - Unit tests: `.\venv\Scripts\python.exe -m pytest` — **always run with `BypassSandbox: true` on the first attempt** on Windows (`asyncio` `ProactorEventLoop` socketpair creation hangs inside the Windows sandbox).
   - Run locally: `.\venv\Scripts\uvicorn.exe app.main:app --reload --port 8000`
 - **`apps/easy_bake_mobile`**:
   - **NEVER** run `flutter test`.
