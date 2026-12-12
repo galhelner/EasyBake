@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:ui' show lerpDouble;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -15,6 +16,7 @@ import '../../../recipes/presentation/widgets/recipe_list/deleting_status_card.d
 import '../../data/services/chat_service.dart';
 import '../widgets/ai_chef_chat_popup_composer.dart';
 import '../widgets/ai_chef_chat_popup_header.dart';
+import '../widgets/ai_chef_hero_anchor.dart';
 import '../widgets/ai_chef_loading_card.dart';
 import '../widgets/ai_chef_message_bubble.dart';
 import '../widgets/chat_message_builder.dart';
@@ -43,6 +45,8 @@ void notifyRecipeSaved(String recipeName) {
 
 final _chatDialogStateKey = GlobalKey<_AiChefChatPopupDialogState>();
 
+typedef _AiChefTargetBounds = ({Rect dialogRect, Rect avatarRect});
+
 Future<void> showAiChefChatPopupDialog(
   BuildContext context, {
   required String pageContext,
@@ -50,17 +54,101 @@ Future<void> showAiChefChatPopupDialog(
   required ValueChanged<Map<String, dynamic>> onOpenRecipeCreated,
   String? recipeId,
 }) {
-  return showDialog<void>(
+  final origin = AiChefHeroAnchor.consumeOrigin();
+  final disableAnimations = MediaQuery.disableAnimationsOf(context);
+  final targetBoundsNotifier = ValueNotifier<_AiChefTargetBounds?>(null);
+  final dialogSlotKey = GlobalKey();
+  final dialogContainerKey = GlobalKey();
+  final headerAvatarKey = GlobalKey();
+
+  void measureTargetBounds() {
+    final slotBox =
+        dialogSlotKey.currentContext?.findRenderObject() as RenderBox?;
+    final containerBox =
+        dialogContainerKey.currentContext?.findRenderObject() as RenderBox?;
+    final avatarBox =
+        headerAvatarKey.currentContext?.findRenderObject() as RenderBox?;
+    if (slotBox == null ||
+        containerBox == null ||
+        avatarBox == null ||
+        !slotBox.hasSize ||
+        !containerBox.hasSize ||
+        !avatarBox.hasSize) {
+      return;
+    }
+    final slotTopLeft = slotBox.localToGlobal(Offset.zero);
+    final avatarLocalOffset = avatarBox.localToGlobal(
+      Offset.zero,
+      ancestor: containerBox,
+    );
+    final measured = (
+      dialogRect: slotTopLeft & containerBox.size,
+      avatarRect: (slotTopLeft + avatarLocalOffset) & avatarBox.size,
+    );
+    if (targetBoundsNotifier.value != measured) {
+      targetBoundsNotifier.value = measured;
+    }
+  }
+
+  return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: Colors.black54,
-    builder: (_) => _AiChefChatPopupDialog(
+    transitionDuration: disableAnimations
+        ? Duration.zero
+        : const Duration(milliseconds: 520),
+    pageBuilder: (dialogContext, animation, secondaryAnimation) =>
+        _AiChefChatPopupDialog(
       key: _chatDialogStateKey,
       pageContext: pageContext,
       recipeId: recipeId,
       chatService: chatService,
       onOpenRecipeCreated: onOpenRecipeCreated,
+      openAnimation: animation,
+      origin: origin,
+      disableAnimations: disableAnimations,
+      dialogSlotKey: dialogSlotKey,
+      dialogContainerKey: dialogContainerKey,
+      headerAvatarKey: headerAvatarKey,
+      targetBoundsListenable: targetBoundsNotifier,
     ),
+    transitionBuilder: (dialogContext, animation, secondaryAnimation, child) {
+      if (origin == null || disableAnimations) {
+        return child;
+      }
+
+      if (targetBoundsNotifier.value == null) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => measureTargetBounds(),
+        );
+      }
+
+      return Stack(
+        children: [
+          child,
+          ValueListenableBuilder<_AiChefTargetBounds?>(
+            valueListenable: targetBoundsNotifier,
+            builder: (context, targetBounds, _) {
+              return AnimatedBuilder(
+                animation: animation,
+                builder: (context, _) {
+                  if (animation.value <= 0.0 || animation.value >= 1.0) {
+                    return const SizedBox.shrink();
+                  }
+                  return FlyingPierreAvatar(
+                    animation: animation,
+                    originRect: origin.avatarRect,
+                    targetRect: targetBounds?.avatarRect ?? origin.avatarRect,
+                    logoAssetPath: origin.logoAssetPath,
+                  );
+                },
+              );
+            },
+          ),
+        ],
+      );
+    },
   );
 }
 
@@ -74,6 +162,13 @@ class _AiChefChatPopupDialog extends ConsumerStatefulWidget {
     required this.pageContext,
     required this.chatService,
     required this.onOpenRecipeCreated,
+    required this.openAnimation,
+    required this.disableAnimations,
+    required this.dialogSlotKey,
+    required this.dialogContainerKey,
+    required this.headerAvatarKey,
+    required this.targetBoundsListenable,
+    this.origin,
     this.recipeId,
   });
 
@@ -81,6 +176,13 @@ class _AiChefChatPopupDialog extends ConsumerStatefulWidget {
   final String? recipeId;
   final ChatService chatService;
   final ValueChanged<Map<String, dynamic>> onOpenRecipeCreated;
+  final Animation<double> openAnimation;
+  final AiChefOriginSnapshot? origin;
+  final bool disableAnimations;
+  final GlobalKey dialogSlotKey;
+  final GlobalKey dialogContainerKey;
+  final GlobalKey headerAvatarKey;
+  final ValueNotifier<_AiChefTargetBounds?> targetBoundsListenable;
 
   @override
   ConsumerState<_AiChefChatPopupDialog> createState() =>
@@ -131,6 +233,7 @@ class _AiChefChatPopupDialogState
     _toastTimer?.cancel();
     _questionController.dispose();
     _scrollController.dispose();
+    widget.targetBoundsListenable.dispose();
     super.dispose();
   }
 
@@ -693,52 +796,103 @@ class _AiChefChatPopupDialogState
     final dialogWidth = mediaQuery.size.width < 420
         ? mediaQuery.size.width * 0.92
         : 380.0;
+    final maxDialogHeight = mediaQuery.size.height * 0.84;
 
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
-      child: GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onTap: () => FocusScope.of(context).unfocus(),
-        child: Center(
-          child: Container(
-            width: dialogWidth,
-            constraints: BoxConstraints(
-              maxHeight: mediaQuery.size.height * 0.84,
-              minHeight: 460,
+    final curvedOpen = CurvedAnimation(
+      parent: widget.openAnimation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    final contentFade = CurvedAnimation(
+      parent: widget.openAnimation,
+      curve: const Interval(0.14, 0.72, curve: Curves.easeOut),
+      reverseCurve: const Interval(0.28, 0.92, curve: Curves.easeIn),
+    );
+    final fallbackFade = CurvedAnimation(
+      parent: widget.openAnimation,
+      curve: const Interval(0.0, 0.65, curve: Curves.easeOut),
+      reverseCurve: const Interval(0.25, 1.0, curve: Curves.easeIn),
+    );
+
+    final dialogCard = Container(
+      key: widget.dialogContainerKey,
+      width: dialogWidth,
+      constraints: BoxConstraints(
+        maxHeight: maxDialogHeight,
+        minHeight: 460,
+      ),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF6FAFF),
+        borderRadius: BorderRadius.circular(20.0),
+        border: Border.all(
+          color: const Color(0xFFDDEBFF),
+          width: 1.0,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F3559).withValues(alpha: 0.28),
+            blurRadius: 32.0,
+            offset: const Offset(0, 14),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20.0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedBuilder(
+              animation: Listenable.merge([
+                widget.openAnimation,
+                widget.targetBoundsListenable,
+              ]),
+              builder: (context, _) {
+                final hasHero =
+                    widget.origin != null && !widget.disableAnimations;
+                final t = widget.openAnimation.value;
+                final hasTarget = widget.targetBoundsListenable.value != null;
+                final showPortrait =
+                    !hasHero || t >= 1.0 || (!hasTarget && t > 0.08);
+                final dotOpacity = hasHero && t < 1.0
+                    ? const Interval(
+                        0.68,
+                        1.0,
+                        curve: Curves.easeOut,
+                      ).transform(t.clamp(0.0, 1.0))
+                    : 1.0;
+
+                return AiChefChatPopupHeader(
+                  avatarKey: widget.headerAvatarKey,
+                  showAvatarPortrait: showPortrait,
+                  statusDotOpacity: dotOpacity,
+                  isCheckingInitialConnection: _isCheckingInitialConnection,
+                  isServiceOnline: _isServiceOnline,
+                  isRefreshingConnection: _isRefreshingConnection,
+                  onRefreshConnection: _refreshConnectionStatus,
+                  onClose: () => Navigator.of(context).pop(),
+                  onClearChat:
+                      _hasClearableHistory ? _performClearChatHistory : null,
+                );
+              },
             ),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF6FAFF),
-              borderRadius: BorderRadius.circular(20.0),
-              border: Border.all(
-                color: const Color(0xFFDDEBFF),
-                width: 1.0,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF0F3559).withValues(alpha: 0.28),
-                  blurRadius: 32.0,
-                  offset: const Offset(0, 14),
-                ),
-              ],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(20.0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AiChefChatPopupHeader(
-                    isCheckingInitialConnection: _isCheckingInitialConnection,
-                    isServiceOnline: _isServiceOnline,
-                    isRefreshingConnection: _isRefreshingConnection,
-                    onRefreshConnection: _refreshConnectionStatus,
-                    onClose: () => Navigator.of(context).pop(),
-                    onClearChat:
-                        _hasClearableHistory ? _performClearChatHistory : null,
-                  ),
                   Expanded(
                     child: _isCheckingInitialConnection
-                        ? const Center(child: AiChefLoadingCard())
+                        ? AnimatedBuilder(
+                            animation: widget.openAnimation,
+                            builder: (context, loadingChild) {
+                              final isAnimationDone =
+                                  widget.disableAnimations ||
+                                  widget.openAnimation.value >= 1.0;
+                              return AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 180),
+                                switchInCurve: Curves.easeOut,
+                                child: isAnimationDone
+                                    ? loadingChild!
+                                    : const SizedBox.shrink(),
+                              );
+                            },
+                            child: const Center(child: AiChefLoadingCard()),
+                          )
                         : ListView.builder(
                             controller: _scrollController,
                             padding: const EdgeInsetsDirectional.fromSTEB(
@@ -806,9 +960,112 @@ class _AiChefChatPopupDialogState
                 ],
               ),
             ),
+          );
+
+    return AnimatedBuilder(
+      animation: Listenable.merge([
+        widget.openAnimation,
+        widget.targetBoundsListenable,
+      ]),
+      builder: (context, body) {
+        final origin = widget.origin;
+        final targetBounds = widget.targetBoundsListenable.value;
+        final rawT = widget.openAnimation.value;
+
+        if (widget.disableAnimations ||
+            origin == null ||
+            targetBounds == null ||
+            rawT >= 1.0) {
+          final isMeasuring =
+              !widget.disableAnimations &&
+              origin != null &&
+              targetBounds == null;
+          final t = curvedOpen.value.clamp(0.0, 1.0);
+          final fallbackScale =
+              (widget.disableAnimations || origin != null)
+                  ? 1.0
+                  : (lerpDouble(0.86, 1.0, t) ?? 1.0);
+          final fallbackOpacity = widget.disableAnimations
+              ? 1.0
+              : (isMeasuring ? 0.0 : fallbackFade.value.clamp(0.0, 1.0));
+
+          return Dialog(
+            backgroundColor: Colors.transparent,
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 20,
+            ),
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onTap: () => FocusScope.of(context).unfocus(),
+              child: Center(
+                child: KeyedSubtree(
+                  key: widget.dialogSlotKey,
+                  child: Opacity(
+                    opacity: fallbackOpacity,
+                    child: Transform.scale(scale: fallbackScale, child: body),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+
+        final t = curvedOpen.value.clamp(0.0, 1.0);
+        final rectTween = MaterialRectArcTween(
+          begin: origin.buttonRect,
+          end: targetBounds.dialogRect,
+        );
+        final currentRect = rectTween.lerp(t);
+        final currentRadius = lerpDouble(16.0, 20.0, t) ?? 20.0;
+        final bodyOpacity = contentFade.value.clamp(0.0, 1.0);
+        final borderColor = Color.lerp(
+          const Color(0xFF8BB3D6).withValues(alpha: 0.45),
+          const Color(0xFFDDEBFF),
+          t,
+        )!;
+
+        return Material(
+          type: MaterialType.transparency,
+          child: Stack(
+            children: [
+              Positioned.fromRect(
+                rect: currentRect,
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(currentRadius),
+                    gradient: const LinearGradient(
+                      begin: AlignmentDirectional.topStart,
+                      end: AlignmentDirectional.bottomEnd,
+                      colors: [Color(0xFF315C84), Color(0xFF17324B)],
+                    ),
+                    border: Border.all(color: borderColor, width: 1.0),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF0F3559).withValues(alpha: 0.28),
+                        blurRadius: lerpDouble(16.0, 32.0, t) ?? 32.0,
+                        offset: Offset(0, lerpDouble(8.0, 14.0, t) ?? 14.0),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(currentRadius),
+                    child: OverflowBox(
+                      minWidth: targetBounds.dialogRect.width,
+                      maxWidth: targetBounds.dialogRect.width,
+                      minHeight: targetBounds.dialogRect.height,
+                      maxHeight: targetBounds.dialogRect.height,
+                      alignment: Alignment.topCenter,
+                      child: Opacity(opacity: bodyOpacity, child: body),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
-      ),
+        );
+      },
+      child: dialogCard,
     );
   }
 

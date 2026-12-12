@@ -1,6 +1,8 @@
 import 'package:easy_bake_mobile/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../ai-chat/presentation/widgets/ai_chef_hero_anchor.dart';
+
 class AiChefChatButton extends StatefulWidget {
   const AiChefChatButton({
     super.key,
@@ -22,6 +24,8 @@ class _AiChefChatButtonState extends State<AiChefChatButton>
   late final AnimationController _sparkleController;
   late final Animation<double> _sparkleScale;
   late final Animation<double> _sparkleOpacity;
+  final GlobalKey _buttonKey = GlobalKey();
+  final GlobalKey _avatarKey = GlobalKey();
   bool _isPressed = false;
 
   @override
@@ -67,6 +71,28 @@ class _AiChefChatButtonState extends State<AiChefChatButton>
     });
   }
 
+  void _handleTap() {
+    final onTap = widget.onTap;
+    if (onTap == null) return;
+    final buttonBox = _buttonKey.currentContext?.findRenderObject() as RenderBox?;
+    final avatarBox = _avatarKey.currentContext?.findRenderObject() as RenderBox?;
+    if (buttonBox != null &&
+        avatarBox != null &&
+        buttonBox.hasSize &&
+        avatarBox.hasSize &&
+        buttonBox.attached &&
+        avatarBox.attached) {
+      final buttonRect = buttonBox.localToGlobal(Offset.zero) & buttonBox.size;
+      final avatarRect = avatarBox.localToGlobal(Offset.zero) & avatarBox.size;
+      AiChefHeroAnchor.setOrigin(
+        buttonRect: buttonRect,
+        avatarRect: avatarRect,
+        logoAssetPath: widget.logoAssetPath,
+      );
+    }
+    onTap();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -83,6 +109,7 @@ class _AiChefChatButtonState extends State<AiChefChatButton>
           duration: const Duration(milliseconds: 140),
           curve: Curves.easeOutCubic,
           child: DecoratedBox(
+            key: _buttonKey,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16.0),
               gradient: const LinearGradient(
@@ -117,7 +144,7 @@ class _AiChefChatButtonState extends State<AiChefChatButton>
                 onTapDown: (_) => _setPressed(true),
                 onTapUp: (_) => _setPressed(false),
                 onTapCancel: () => _setPressed(false),
-                onTap: widget.onTap,
+                onTap: widget.onTap != null ? _handleTap : null,
                 child: SizedBox(
                   height: 56.0,
                   child: Padding(
@@ -131,6 +158,7 @@ class _AiChefChatButtonState extends State<AiChefChatButton>
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         _AiChefAvatarBadge(
+                          key: _avatarKey,
                           logoAssetPath: widget.logoAssetPath,
                         ),
                         const SizedBox(width: 8.0),
@@ -154,7 +182,7 @@ class _AiChefChatButtonState extends State<AiChefChatButton>
 }
 
 class _AiChefAvatarBadge extends StatelessWidget {
-  const _AiChefAvatarBadge({required this.logoAssetPath});
+  const _AiChefAvatarBadge({super.key, required this.logoAssetPath});
 
   final String logoAssetPath;
 

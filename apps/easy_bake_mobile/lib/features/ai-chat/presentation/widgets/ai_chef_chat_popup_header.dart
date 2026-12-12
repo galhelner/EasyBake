@@ -10,6 +10,9 @@ class AiChefChatPopupHeader extends StatelessWidget {
     required this.onRefreshConnection,
     required this.onClose,
     this.onClearChat,
+    this.avatarKey,
+    this.showAvatarPortrait = true,
+    this.statusDotOpacity = 1.0,
   });
 
   final bool isCheckingInitialConnection;
@@ -18,6 +21,9 @@ class AiChefChatPopupHeader extends StatelessWidget {
   final VoidCallback onRefreshConnection;
   final VoidCallback onClose;
   final VoidCallback? onClearChat;
+  final GlobalKey? avatarKey;
+  final bool showAvatarPortrait;
+  final double statusDotOpacity;
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +58,12 @@ class AiChefChatPopupHeader extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                _HeaderPierreAvatar(statusColor: statusColor),
+                _HeaderPierreAvatar(
+                  key: avatarKey,
+                  statusColor: statusColor,
+                  showPortrait: showAvatarPortrait,
+                  statusDotOpacity: statusDotOpacity,
+                ),
                 const SizedBox(width: 12.0),
                 Expanded(
                   child: _HeaderTitleBlock(
@@ -91,9 +102,16 @@ class AiChefChatPopupHeader extends StatelessWidget {
 }
 
 class _HeaderPierreAvatar extends StatelessWidget {
-  const _HeaderPierreAvatar({required this.statusColor});
+  const _HeaderPierreAvatar({
+    super.key,
+    required this.statusColor,
+    this.showPortrait = true,
+    this.statusDotOpacity = 1.0,
+  });
 
   final Color statusColor;
+  final bool showPortrait;
+  final double statusDotOpacity;
 
   @override
   Widget build(BuildContext context) {
@@ -103,46 +121,52 @@ class _HeaderPierreAvatar extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          Container(
-            width: 52.0,
-            height: 52.0,
-            padding: const EdgeInsets.all(2.0),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: const LinearGradient(
-                begin: AlignmentDirectional.topStart,
-                end: AlignmentDirectional.bottomEnd,
-                colors: [Color(0xFFF6FAFF), Color(0xFFDDEBFF)],
-              ),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.85),
-                width: 1.5,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF0F3559).withValues(alpha: 0.28),
-                  blurRadius: 10.0,
-                  offset: const Offset(0, 4),
+          Opacity(
+            opacity: showPortrait ? 1.0 : 0.0,
+            child: Container(
+              width: 52.0,
+              height: 52.0,
+              padding: const EdgeInsets.all(2.0),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: const LinearGradient(
+                  begin: AlignmentDirectional.topStart,
+                  end: AlignmentDirectional.bottomEnd,
+                  colors: [Color(0xFFF6FAFF), Color(0xFFDDEBFF)],
                 ),
-              ],
-            ),
-            child: ClipOval(
-              child: Image.asset(
-                'assets/pierre_portrait.png',
-                fit: BoxFit.contain,
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.85),
+                  width: 1.5,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF0F3559).withValues(alpha: 0.28),
+                    blurRadius: 10.0,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: ClipOval(
+                child: Image.asset(
+                  'assets/pierre_portrait.png',
+                  fit: BoxFit.contain,
+                ),
               ),
             ),
           ),
           PositionedDirectional(
             end: 0,
             bottom: 0,
-            child: Container(
-              width: 14.0,
-              height: 14.0,
-              decoration: BoxDecoration(
-                color: statusColor,
-                shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xFF17324B), width: 2.2),
+            child: Opacity(
+              opacity: statusDotOpacity.clamp(0.0, 1.0),
+              child: Container(
+                width: 14.0,
+                height: 14.0,
+                decoration: BoxDecoration(
+                  color: statusColor,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: const Color(0xFF17324B), width: 2.2),
+                ),
               ),
             ),
           ),
