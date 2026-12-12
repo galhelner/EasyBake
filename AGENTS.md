@@ -12,7 +12,7 @@ EasyBake is an AI-powered culinary companion platform consisting of a Flutter mo
 | `services/recipe-service` | Node.js 22, TypeScript, Express, Prisma 7, Multer | `4000` | Main REST API gateway: auth, recipes, folders, shopping list, image uploads, pgvector search, and private Chef Pierre SSE proxy. |
 | `services/chat-service` | Node.js 22, TypeScript, Express, Socket.IO, Prisma 7 | `4001` | Real-time community chat (`community-chat` room), user profile updates, and `@aichef` community mentions. |
 | `services/ai-service` | Python 3.12, FastAPI, Google GenAI, Google ADK | `8000` | Multi-agent AI orchestrator (`root_router_agent` + 3 specialists), recipe generation from text/image, health score analysis, and 768-dim embeddings. |
-| `dev/` | PowerShell (`run_local.ps1`, `run_cloud.ps1`) | — | Developer launchers that start Docker services, resolve host IP, and run Flutter with `--dart-define` flags. |
+| `dev/` | PowerShell (`windows/`) & Bash (`linux/`) | — | Developer launchers that start Docker services, resolve host IP, and run Flutter with `--dart-define` flags. |
 | `scripts/` | PowerShell (`windows/`) & Bash (`linux/`) | — | `start-services` (`docker compose up -d --build`) and `stop-services` (`docker compose down`). |
 | `.github/workflows/` | GitHub Actions | — | Reusable CI/CD template (`ci-cd_pipeline_template.yml`) deploying services to Azure Web Apps + iOS build workflow. |
 
@@ -57,8 +57,8 @@ EasyBake is an AI-powered culinary companion platform consisting of a Flutter mo
 ### Docker & Full-Stack Launch
 - **Start all backend containers**: `docker compose up -d --build` (or `./scripts/windows/start-services.ps1`)
 - **Stop all backend containers**: `docker compose down` (or `./scripts/windows/stop-services.ps1`)
-- **Launch local stack + Flutter app**: `./dev/run_local.ps1` (requires `$env:INTERNAL_APP_SECRET` set in PowerShell)
-- **Launch Flutter app against Azure Cloud**: `./dev/run_cloud.ps1` (requires `$env:INTERNAL_APP_SECRET` set in PowerShell)
+- **Launch local stack + Flutter app**: `./dev/windows/run_local.ps1` or `./dev/linux/run_local.sh` (requires `INTERNAL_APP_SECRET` set in environment)
+- **Launch Flutter app against Azure Cloud**: `./dev/windows/run_cloud.ps1` or `./dev/linux/run_cloud.sh` (requires `INTERNAL_APP_SECRET` set in environment)
 
 ### Per-Module Fast Verification
 - **`services/recipe-service`**:

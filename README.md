@@ -197,10 +197,10 @@ Create chat rooms with specific users for focused cooking discussions.
 
 Use the script in the `dev` folder to build and start the containerized services, then launch the Flutter app:
 
-- Local containers + app: `dev/run_local.ps1`
-- Cloud-backed app session: `dev/run_cloud.ps1`
+- Local containers + app: `dev/windows/run_local.ps1` (Windows) or `dev/linux/run_local.sh` (Linux)
+- Cloud-backed app session: `dev/windows/run_cloud.ps1` (Windows) or `dev/linux/run_cloud.sh` (Linux)
 
-`run_local.ps1` starts the containerized services and then runs the Flutter app with local API endpoints. `run_cloud.ps1` launches the Flutter app against the cloud environment while still passing the shared app secret.
+`run_local` starts the containerized services and then runs the Flutter app with local API endpoints. `run_cloud` launches the Flutter app against the cloud environment while still passing the shared app secret.
 
 ### 3. Run Mobile App Manually
 
@@ -239,8 +239,12 @@ flutter run
 │     ├─ android / ios / web
 │     └─ pubspec.yaml
 ├─ 🧰 dev
-│  ├─ run_cloud.ps1
-│  └─ run_local.ps1
+│  ├─ linux
+│  │  ├─ run_cloud.sh
+│  │  └─ run_local.sh
+│  └─ windows
+│     ├─ run_cloud.ps1
+│     └─ run_local.ps1
 ├─ 🧠 services
 │  ├─ ai-service
 │  │  ├─ app

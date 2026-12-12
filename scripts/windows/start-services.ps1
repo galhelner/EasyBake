@@ -1,10 +1,26 @@
 param(
-  [switch]$Build
+  [switch]$Build,
+  [switch]$Embedded
 )
+
+function Write-Step {
+  param([string]$Message, [string]$Color = "Gray")
+  Write-Host "  - $Message" -ForegroundColor $Color
+}
+
+function Write-Success {
+  param([string]$Message)
+  Write-Host "  [OK] $Message" -ForegroundColor Green
+}
+
+function Write-Failure {
+  param([string]$Message)
+  Write-Host "  [ERROR] $Message" -ForegroundColor Red
+}
 
 # Start EasyBake services in detached mode (pass -Build to force image rebuilds)
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
-  Write-Error "Docker CLI not found in PATH. Please install Docker Desktop."
+  Write-Failure "Docker CLI not found in PATH. Please install Docker Desktop."
   exit 1
 }
 
@@ -14,7 +30,7 @@ function Test-DockerEngine {
 }
 
 if (-not (Test-DockerEngine)) {
-  Write-Host "Docker engine is not running. Starting Docker Desktop in background..." -ForegroundColor Yellow
+  Write-Step "Docker engine is not running. Starting Docker Desktop..." "Yellow"
 
   $dockerProcess = Get-Process -Name "com.docker.backend", "Docker Desktop" -ErrorAction SilentlyContinue
   if (-not $dockerProcess) {
@@ -26,31 +42,31 @@ if (-not (Test-DockerEngine)) {
 
     $dockerDesktopPath = $desktopCandidatePaths | Select-Object -First 1
     if (-not $dockerDesktopPath) {
-      Write-Error "Could not find Docker Desktop executable. Please start Docker manually."
+      Write-Failure "Could not find Docker Desktop executable. Please start Docker manually."
       exit 1
     }
 
     Start-Process -FilePath $dockerDesktopPath -WindowStyle Hidden
   }
 
-  Write-Host "Waiting for Docker engine to be ready..." -ForegroundColor Yellow
+  Write-Step "Waiting for Docker engine to be ready..." "Yellow"
   $timeoutSeconds = 120
   $elapsed = 0
   $pollInterval = 2
 
   while (-not (Test-DockerEngine)) {
     if ($elapsed -ge $timeoutSeconds) {
-      Write-Error "Timed out after $timeoutSeconds seconds waiting for Docker engine to start."
+      Write-Failure "Timed out after $timeoutSeconds seconds waiting for Docker engine to start."
       exit 1
     }
     Start-Sleep -Seconds $pollInterval
     $elapsed += $pollInterval
   }
 
-  Write-Host "Docker engine is ready." -ForegroundColor Green
+  Write-Success "Docker engine is ready."
 }
 
-function Test-ServiceNeedsRebuild {
+function Get-ServiceRebuildReason {
   param(
     [string]$ServiceName,
     [string]$ServicePath
@@ -59,8 +75,7 @@ function Test-ServiceNeedsRebuild {
   $imageName = "easybake-$ServiceName"
   $createdRaw = docker image inspect $imageName --format "{{.Created}}" 2>$null
   if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($createdRaw)) {
-    Write-Host "Image '$imageName' not found; marking '$ServiceName' for build." -ForegroundColor Yellow
-    return $true
+    return "image not found"
   }
 
   $imageCreatedUtc = ([datetime]::Parse($createdRaw.Trim(), [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::RoundtripKind)).ToUniversalTime()
@@ -71,47 +86,65 @@ function Test-ServiceNeedsRebuild {
     Select-Object -First 1
 
   if ($newerFile) {
-    Write-Host "Detected change in '$ServiceName' ($($newerFile.Name)); marking for rebuild." -ForegroundColor Yellow
-    return $true
+    return "$($newerFile.Name) newer than image"
   }
 
-  return $false
+  return $null
 }
 
-Write-Host "Starting EasyBake services..." -ForegroundColor Green
+if (-not $Embedded) {
+  Write-Host "Starting EasyBake backend services..." -ForegroundColor Cyan
+}
+
 $env:DOCKER_BUILDKIT = "1"
 $env:COMPOSE_DOCKER_CLI_BUILD = "1"
-Set-Location (Split-Path $PSCommandPath)
-Set-Location ../..
 
-if ($Build) {
-  docker compose up -d --build
-}
-else {
-  $services = @("ai-service", "recipe-service", "chat-service")
-  $servicesToRebuild = @()
-
-  foreach ($service in $services) {
-    $servicePath = Join-Path "services" $service
-    if (Test-ServiceNeedsRebuild -ServiceName $service -ServicePath $servicePath) {
-      $servicesToRebuild += $service
-    }
-  }
-
-  if ($servicesToRebuild.Count -gt 0) {
-    Write-Host "Rebuilding changed services: $($servicesToRebuild -join ', ')" -ForegroundColor Cyan
-    docker compose build @servicesToRebuild
-    if ($LASTEXITCODE -ne 0) {
-      exit $LASTEXITCODE
-    }
+$repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..\..")
+Push-Location $repoRoot
+try {
+  if ($Build) {
+    Write-Step "Building and starting all containers..." "Cyan"
+    docker compose up -d --build
   }
   else {
-    Write-Host "No backend changes detected. Starting existing images..." -ForegroundColor Green
+    $services = @("ai-service", "recipe-service", "chat-service")
+    $servicesToRebuild = @()
+
+    foreach ($service in $services) {
+      $servicePath = Join-Path "services" $service
+      $reason = Get-ServiceRebuildReason -ServiceName $service -ServicePath $servicePath
+      if ($reason) {
+        Write-Step "${service}: rebuild needed ($reason)" "Yellow"
+        $servicesToRebuild += $service
+      }
+    }
+
+    if ($servicesToRebuild.Count -gt 0) {
+      Write-Step "Rebuilding: $($servicesToRebuild -join ', ')" "Cyan"
+      docker compose build @servicesToRebuild
+      if ($LASTEXITCODE -ne 0) {
+        exit $LASTEXITCODE
+      }
+    }
+    else {
+      Write-Step "All service images are up to date." "DarkGray"
+    }
+
+    Write-Step "Starting containers..." "Gray"
+    docker compose up -d
   }
 
-  docker compose up -d
+  if ($LASTEXITCODE -ne 0) {
+    exit $LASTEXITCODE
+  }
+
+  if ($Embedded) {
+    Write-Success "Backend services are running."
+  }
+  else {
+    Write-Success "Services started. Run 'docker compose ps' to check status."
+  }
 }
-if ($LASTEXITCODE -ne 0) {
-  exit $LASTEXITCODE
+finally {
+  Pop-Location
 }
-Write-Host "Services started. Run 'docker compose ps' to check status." -ForegroundColor Green
