@@ -128,13 +128,17 @@ class AiChefMessageBubble extends StatelessWidget {
                             gradient: const LinearGradient(
                               begin: AlignmentDirectional.topStart,
                               end: AlignmentDirectional.bottomEnd,
-                              colors: [Color(0xFF315C84), Color(0xFF2E4E69)],
+                              colors: [Color(0xFFE2EEFF), Color(0xFFD1E3FC)],
                             ),
                             borderRadius: bubbleRadius,
+                            border: Border.all(
+                              color: const Color(0xFFB8D2F5),
+                              width: 1.0,
+                            ),
                             boxShadow: [
                               BoxShadow(
                                 color: const Color(0xFF17324B)
-                                    .withValues(alpha: 0.14),
+                                    .withValues(alpha: 0.08),
                                 blurRadius: 10.0,
                                 offset: const Offset(0, 4),
                               ),
@@ -142,7 +146,7 @@ class AiChefMessageBubble extends StatelessWidget {
                           ),
                     child: ChatMessageBuilder(
                       message: message,
-                      textColor: isAi ? const Color(0xFF17324B) : Colors.white,
+                      textColor: const Color(0xFF17324B),
                       onOpenRecipe: onOpenRecipe,
                       onRecipeTap: onRecipeTap,
                       onNavigateToShoppingList: onNavigateToShoppingList,

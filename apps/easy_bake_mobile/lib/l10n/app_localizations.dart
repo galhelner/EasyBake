@@ -1502,6 +1502,18 @@ abstract class AppLocalizations {
   /// **'Sure! I am adding the items to your shopping list'**
   String get aiChefAddingToShoppingListMessage;
 
+  /// Message shown when the AI chef starts searching user recipes.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your recipes...'**
+  String get aiChefSearchingRecipesMessage;
+
+  /// Message shown when the AI chef starts answering a general cooking question.
+  ///
+  /// In en, this message translates to:
+  /// **'Let me check that for you...'**
+  String get aiChefKitchenAssistantMessage;
+
   /// Title shown when items have been successfully added to the shopping list.
   ///
   /// In en, this message translates to:

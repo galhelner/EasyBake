@@ -1,3 +1,4 @@
+import 'package:easy_bake_mobile/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Displays a single recipe from search results with health score
@@ -25,10 +26,10 @@ class RecipeSearchResultCard extends StatelessWidget {
     return const Color(0xFFFF3B30);
   }
 
-  String _getHealthLabel() {
-    if (healthScore >= 70) return 'Healthy';
-    if (healthScore >= 40) return 'Average';
-    return 'Unhealthy';
+  String _getHealthLabel(AppLocalizations l10n) {
+    if (healthScore >= 70) return l10n.healthyBadgeLabel;
+    if (healthScore >= 40) return l10n.averageBadgeLabel;
+    return l10n.unhealthyBadgeLabel;
   }
 
   IconData _getHealthIcon() {
@@ -40,8 +41,9 @@ class RecipeSearchResultCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final healthColor = _getHealthColor();
-    final healthLabel = _getHealthLabel();
+    final healthLabel = _getHealthLabel(l10n);
 
     return GestureDetector(
       onTap: onTap,

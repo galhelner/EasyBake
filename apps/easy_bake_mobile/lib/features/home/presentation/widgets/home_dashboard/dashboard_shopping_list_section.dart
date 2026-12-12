@@ -186,7 +186,9 @@ class _ShoppingPreviewItem extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  item.ingredient.name,
+                  item.ingredient.localizedName(
+                    Localizations.localeOf(context).languageCode,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

@@ -823,6 +823,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sure! I am adding the items to your shopping list';
 
   @override
+  String get aiChefSearchingRecipesMessage => 'Checking your recipes...';
+
+  @override
+  String get aiChefKitchenAssistantMessage => 'Let me check that for you...';
+
+  @override
   String get aiChefShoppingListAddedTitle =>
       'I added these items to your shopping list:';
 

@@ -41,7 +41,12 @@ class AiChefSearchResults extends StatelessWidget {
               children: [
                 ...recipes.asMap().entries.map((entry) {
                   final recipe = entry.value as Map<String, dynamic>;
-                  final title = recipe['title']?.toString() ?? 'Untitled Recipe';
+                  final languageCode = Localizations.localeOf(context).languageCode;
+                  final titleHe = recipe['titleHe']?.toString().trim();
+                  final title =
+                      (languageCode == 'he' && titleHe != null && titleHe.isNotEmpty)
+                          ? titleHe
+                          : (recipe['title']?.toString() ?? 'Untitled Recipe');
                   final healthScore =
                       (recipe['healthScore'] as num?)?.toInt() ?? 50;
                   final imageUrl = recipe['imageUrl']?.toString() ?? '';

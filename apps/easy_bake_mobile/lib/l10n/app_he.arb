@@ -522,6 +522,8 @@
   "aiChefConnectionRestoredMessage": "החיבור שוחזר. אפשר להמשיך לשוחח.",
   "aiChefRecipeSavedConfirmation": "מעולה! שמרתי את המתכון שלך: {recipeName}",
   "aiChefAddingToShoppingListMessage": "בטח! אוסיף את הפריטים לרשימת הקניות שלך",
+  "aiChefSearchingRecipesMessage": "בודק במתכונים שלך...",
+  "aiChefKitchenAssistantMessage": "בודק את זה עבורך...",
   "aiChefShoppingListAddedTitle": "הוספתי את הפריטים הבאים לרשימת הקניות שלך:",
   "aiChefNavigateToShoppingListButton": "לצפייה ברשימת הקניות",
   "shareRecipeIngredientsCount": "{count, plural, =0{אין רכיבים} =1{רכיב אחד} other{{count} רכיבים}}",
@@ -617,6 +619,12 @@
   },
   "@aiChefAddingToShoppingListMessage": {
     "description": "Greeting shown by the AI chef when adding items to the shopping list."
+  },
+  "@aiChefSearchingRecipesMessage": {
+    "description": "Message shown when the AI chef starts searching user recipes."
+  },
+  "@aiChefKitchenAssistantMessage": {
+    "description": "Message shown when the AI chef starts answering a general cooking question."
   },
   "@aiChefShoppingListAddedTitle": {
     "description": "Title shown when items have been successfully added to the shopping list."

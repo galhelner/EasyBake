@@ -805,6 +805,12 @@ class AppLocalizationsHe extends AppLocalizations {
       'בטח! אוסיף את הפריטים לרשימת הקניות שלך';
 
   @override
+  String get aiChefSearchingRecipesMessage => 'בודק במתכונים שלך...';
+
+  @override
+  String get aiChefKitchenAssistantMessage => 'בודק את זה עבורך...';
+
+  @override
   String get aiChefShoppingListAddedTitle =>
       'הוספתי את הפריטים הבאים לרשימת הקניות שלך:';
 

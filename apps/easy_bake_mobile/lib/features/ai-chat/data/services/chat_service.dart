@@ -44,6 +44,7 @@ class ChatEvent {
     required this.type,
     this.delta,
     this.intent,
+    this.intentMessage,
     this.metadata,
     this.recipe,
     this.searchResults,
@@ -55,8 +56,12 @@ class ChatEvent {
   const ChatEvent.textDelta(String delta)
     : this._(type: ChatEventType.textDelta, delta: delta);
 
-  const ChatEvent.intentDetected(String intent)
-    : this._(type: ChatEventType.intentDetected, intent: intent);
+  const ChatEvent.intentDetected(String intent, {String? message})
+    : this._(
+        type: ChatEventType.intentDetected,
+        intent: intent,
+        intentMessage: message,
+      );
 
   const ChatEvent.metadata(Map<String, dynamic> metadata)
     : this._(type: ChatEventType.metadata, metadata: metadata);
@@ -85,6 +90,7 @@ class ChatEvent {
   final ChatEventType type;
   final String? delta;
   final String? intent;
+  final String? intentMessage;
   final Map<String, dynamic>? metadata;
   final Map<String, dynamic>? recipe;
   final List<dynamic>? searchResults;
@@ -249,8 +255,9 @@ class ChatService {
 
           if (type == 'intent') {
             final intent = decoded['intent']?.toString();
+            final message = decoded['message']?.toString();
             if (intent != null && intent.isNotEmpty) {
-              yield ChatEvent.intentDetected(intent);
+              yield ChatEvent.intentDetected(intent, message: message);
             }
             continue;
           }

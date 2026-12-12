@@ -522,6 +522,8 @@
   "aiChefConnectionRestoredMessage": "Connection restored. You can continue chatting.",
   "aiChefRecipeSavedConfirmation": "Great! I've saved your recipe: {recipeName}",
   "aiChefAddingToShoppingListMessage": "Sure! I am adding the items to your shopping list",
+  "aiChefSearchingRecipesMessage": "Checking your recipes...",
+  "aiChefKitchenAssistantMessage": "Let me check that for you...",
   "aiChefShoppingListAddedTitle": "I added these items to your shopping list:",
   "aiChefNavigateToShoppingListButton": "View Shopping List",
   "shareRecipeIngredientsCount": "{count, plural, =0{No ingredients} =1{1 ingredient} other{{count} ingredients}}",
@@ -938,6 +940,12 @@
   },
   "@aiChefAddingToShoppingListMessage": {
     "description": "Greeting shown by the AI chef when adding items to the shopping list."
+  },
+  "@aiChefSearchingRecipesMessage": {
+    "description": "Message shown when the AI chef starts searching user recipes."
+  },
+  "@aiChefKitchenAssistantMessage": {
+    "description": "Message shown when the AI chef starts answering a general cooking question."
   },
   "@aiChefShoppingListAddedTitle": {
     "description": "Title shown when items have been successfully added to the shopping list."

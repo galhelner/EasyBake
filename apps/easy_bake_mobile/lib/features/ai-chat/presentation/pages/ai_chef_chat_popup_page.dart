@@ -164,31 +164,42 @@ class _AiChefChatPopupDialogState
           final metadata = item['metadata'];
 
           if (messageType == 'recipePreview' && metadata is Map) {
+            final recipeMap = Map<String, dynamic>.from(metadata);
+            final metadataTitle = recipeMap['title']?.toString().trim() ?? '';
+            final recipeTitle = metadataTitle.isNotEmpty
+                ? metadataTitle
+                : (content.isNotEmpty ? content : l10n.aiChefYourRecipeFallback);
+            final displayText =
+                content.isNotEmpty && content != metadataTitle ? content : '';
             historyMessages.add(
               ChatMessage.recipePreview(
-                recipeTitle: content,
-                recipePayload: Map<String, dynamic>.from(metadata),
+                recipeTitle: recipeTitle,
+                recipePayload: recipeMap,
                 imageUrl: 'assets/default_recipe.jpg',
-              ),
+              ).copyWith(text: displayText),
             );
           } else if (messageType == 'searchResults' && metadata is Map) {
             historyMessages.add(
               ChatMessage.searchResults(
                 recipes: metadata['recipes'] as List<dynamic>? ?? [],
-              ),
+              ).copyWith(text: content),
             );
           } else if (messageType == 'shoppingListAdded' && metadata is Map) {
             historyMessages.add(
               ChatMessage.shoppingListAdded(
                 items: List<String>.from(metadata['items'] ?? const []),
-              ),
+              ).copyWith(text: content),
             );
           } else if (messageType == 'swapSummary' && metadata is Map) {
+            final displayText =
+                content.isNotEmpty && content != 'Suggested Substitutions'
+                ? content
+                : '';
             historyMessages.add(
               ChatMessage.swapSummary(
-                title: content,
+                title: l10n.aiChefSuggestedSubstitutionsTitle,
                 swaps: List<String>.from(metadata['swaps'] ?? const []),
-              ),
+              ).copyWith(text: displayText),
             );
           } else if (content.isNotEmpty) {
             historyMessages.add(
@@ -294,54 +305,37 @@ class _AiChefChatPopupDialogState
         _scrollToBottom();
       case ChatEventType.intentDetected:
         final intent = event.intent;
-        if (intent == null) {
+        if (intent == null ||
+            _recipeIntentAnnounced ||
+            !_isAwaitingResponse ||
+            _currentAiResponseMessageIndex != null) {
           return;
         }
 
-        if (intent == 'CREATE_RECIPE' && !_recipeIntentAnnounced) {
-          setState(() {
-            _isServiceOnline = true;
-            _removeTypingIndicator();
-            if (_currentAiResponseMessageIndex == null) {
-              _messages.add(ChatMessage.text(l10n.aiChefCreatingRecipeMessage));
-              _currentAiResponseMessageIndex = _messages.length - 1;
-            } else {
-              final index = _currentAiResponseMessageIndex!;
-              final existing = _messages[index];
-              final separator = existing.text.isNotEmpty && !existing.text.endsWith('\n') ? '\n' : '';
-              _messages[index] = existing.copyWith(
-                text: '${existing.text}$separator${l10n.aiChefCreatingRecipeMessage}',
-              );
-            }
-            _messages.add(const ChatMessage.typing());
-            _typingMessageIndex = _messages.length - 1;
-            _recipeIntentAnnounced = true;
-          });
-          _scrollToBottom();
-        } else if (intent == 'ADD_TO_SHOPPING_LIST' &&
-            !_recipeIntentAnnounced) {
-          setState(() {
-            _isServiceOnline = true;
-            _removeTypingIndicator();
-            if (_currentAiResponseMessageIndex == null) {
-              _messages.add(
-                ChatMessage.text(l10n.aiChefAddingToShoppingListMessage),
-              );
-              _currentAiResponseMessageIndex = _messages.length - 1;
-            } else {
-              final index = _currentAiResponseMessageIndex!;
-              final existing = _messages[index];
-              final separator = existing.text.isNotEmpty && !existing.text.endsWith('\n') ? '\n' : '';
-              _messages[index] = existing.copyWith(
-                text: '${existing.text}$separator${l10n.aiChefAddingToShoppingListMessage}',
-              );
-            }
-            _messages.add(const ChatMessage.typing());
-            _typingMessageIndex = _messages.length - 1;
-            _recipeIntentAnnounced = true;
-          });
-          _scrollToBottom();
+        final customMessage = event.intentMessage?.trim();
+        final statusText = (customMessage != null && customMessage.isNotEmpty)
+            ? customMessage
+            : switch (intent) {
+                'CREATE_RECIPE' => l10n.aiChefCreatingRecipeMessage,
+                'ADD_TO_SHOPPING_LIST' => l10n.aiChefAddingToShoppingListMessage,
+                'SEARCH_RECIPES' => l10n.aiChefSearchingRecipesMessage,
+                'KITCHEN_ASSISTANT' => l10n.aiChefKitchenAssistantMessage,
+                _ => null,
+              };
+
+        if (statusText == null) {
+          return;
         }
+
+        setState(() {
+          _isServiceOnline = true;
+          _removeTypingIndicator();
+          _messages.add(ChatMessage.text(statusText));
+          _messages.add(const ChatMessage.typing());
+          _typingMessageIndex = _messages.length - 1;
+          _recipeIntentAnnounced = true;
+        });
+        _scrollToBottom();
       case ChatEventType.recipeCreated:
         final recipe = event.recipe;
         final recipeTitle =
