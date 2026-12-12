@@ -1,8 +1,11 @@
 import contextvars
 from pydantic import BaseModel
+from app.core.logger import get_logger
 from app.schemas.requests import ShoppingListItemInput
 from app.services.llm_service import generate_recipe, generate_embedding
 from app.services.recipe_callback_client import post_recipe_internal
+
+logger = get_logger()
 
 
 # Context variables for HTTP callbacks and streaming metadata
@@ -34,6 +37,7 @@ async def search_user_recipes(query: str) -> dict:
         )
         return {"status": "success", "results": results}
     except Exception as e:
+        logger.error(f"Tool 'search_user_recipes' failed: {e}", exc_info=True)
         return {"status": "error", "error": str(e)}
 
 
@@ -62,6 +66,7 @@ async def add_to_shopping_list(items: list[ShoppingListItemInput]) -> dict:
 
         return {"status": "success", "items": added_items}
     except Exception as e:
+        logger.error(f"Tool 'add_to_shopping_list' failed: {e}", exc_info=True)
         return {"status": "error", "error": str(e)}
 
 
@@ -89,6 +94,7 @@ async def add_recipe_to_shopping_list(recipe_name: str) -> dict:
 
         return {"status": "success", "items": added_items}
     except Exception as e:
+        logger.error(f"Tool 'add_recipe_to_shopping_list' failed: {e}", exc_info=True)
         return {"status": "error", "error": str(e)}
 
 
@@ -110,6 +116,7 @@ async def create_recipe(prompt: str) -> dict:
 
         return {"status": "success", "recipe": recipe_dict}
     except Exception as e:
+        logger.error(f"Tool 'create_recipe' failed: {e}", exc_info=True)
         return {"status": "error", "error": str(e)}
 
 
@@ -141,4 +148,5 @@ async def display_recipes(recipes: list[SearchResultRecipeInput]) -> dict:
 
         return {"status": "success"}
     except Exception as e:
+        logger.error(f"Tool 'display_recipes' failed: {e}", exc_info=True)
         return {"status": "error", "error": str(e)}

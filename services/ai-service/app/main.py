@@ -29,8 +29,10 @@ settings = get_settings()
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     # Request logging is handled by the HTTP middleware; disable Uvicorn's duplicate access log.
     logging.getLogger("uvicorn.access").disabled = True
-    logger.info(f"EasyBake AI Service model: {settings.gemini_model}")
-    logger.info(f"EasyBake AI Service fallback model: {settings.gemini_fallback_model}")
+    logger.info(
+        f"EasyBake AI Service started (model={settings.gemini_model}, "
+        f"fallback={settings.gemini_fallback_model})"
+    )
     yield
 
 

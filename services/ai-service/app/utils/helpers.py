@@ -73,7 +73,7 @@ async def stream_agent_sse_events(event_stream: AsyncIterator[dict | str]) -> As
             else:
                 metadata_buffer += chunk_str
     except Exception as e:
-        logger.error(f"SSE generator failed: {e}")
+        logger.error(f"SSE generator failed: {e}", exc_info=True)
         yield f"data: {json.dumps({'type': 'error', 'message': 'AI stream interrupted. Please try again.'})}\n\n"
         yield "data: [DONE]\n\n"
 
@@ -95,12 +95,14 @@ def http_exception_from_error(error: Exception) -> HTTPException:
             retry_after_seconds = str(max(1, round(float(retry_after_match.group(1)))))
 
         headers = {"Retry-After": retry_after_seconds} if retry_after_seconds else None
+        logger.warning(f"Rate limit / quota exhausted: {error_message}")
         return HTTPException(
             status_code=429,
             detail=error_message,
             headers=headers,
         )
 
+    logger.error(f"Unhandled endpoint error: {error}", exc_info=error)
     return HTTPException(status_code=500, detail=error_message)
 
 

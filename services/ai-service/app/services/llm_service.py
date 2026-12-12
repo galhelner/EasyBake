@@ -260,7 +260,7 @@ async def generate_recipe_from_image(
 
 async def generate_embedding(text: str) -> list[float]:
     embedding = await asyncio.to_thread(_generate_embedding_sync, text)
-    logger.info("Embedding generation successful.")
+    logger.debug(f"Embedding generated (dims={len(embedding)})")
     return embedding
 
 
@@ -306,7 +306,7 @@ async def calculate_health_score(
         ingredients,
         instructions,
     )
-    logger.info(f"Calculated Health Score for {title}: {score}")
+    logger.debug(f"Calculated health score (title={title!r}, score={score})")
     return score
 
 

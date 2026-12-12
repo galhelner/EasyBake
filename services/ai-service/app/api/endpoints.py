@@ -3,7 +3,6 @@ import binascii
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Header
-from app.core.logger import get_logger
 from app.schemas.chat import AgentChatRequest
 from app.schemas.ingredient import (
     IngredientSchema,
@@ -41,7 +40,6 @@ from app.utils.helpers import (
 )
 
 router = APIRouter()
-logger = get_logger()
 
 
 @router.post("/agent/chat")
@@ -49,7 +47,6 @@ async def agent_chat_endpoint(
     payload: AgentChatRequest,
     authorization: Optional[str] = Header(None),
 ):
-    logger.info("Received request for: /api/agent/chat")
     event_stream = agent_service.chat_stream(
         prompt=payload.prompt,
         page_context=payload.page_context,
@@ -64,7 +61,6 @@ async def agent_chat_endpoint(
 
 @router.post("/generate-recipe-from-image", response_model=RecipeSchema)
 async def generate_recipe_from_image_endpoint(payload: ImageRecipeRequest):
-    logger.info("Received request for: /api/generate-recipe-from-image")
     try:
         image_bytes = base64.b64decode(payload.image_base64, validate=True)
     except binascii.Error:
@@ -90,10 +86,8 @@ async def generate_recipe_from_image_endpoint(payload: ImageRecipeRequest):
 
 @router.post("/embeddings", response_model=EmbeddingResponse)
 async def embeddings_endpoint(payload: EmbeddingRequest):
-    logger.info("Received request for: /api/embeddings")
     try:
         embedding = await generate_embedding(payload.text)
-        logger.info("Embedding generation successful.")
         return EmbeddingResponse(embedding=embedding)
     except Exception as e:
         raise http_exception_from_error(e)
@@ -101,7 +95,6 @@ async def embeddings_endpoint(payload: EmbeddingRequest):
 
 @router.post("/analyze-health-score", response_model=HealthScoreResponse)
 async def analyze_health_score_endpoint(payload: HealthScoreRequest):
-    logger.info("Received request for: /api/analyze-health-score")
     try:
         score = await calculate_health_score(
             payload.title,
@@ -115,8 +108,6 @@ async def analyze_health_score_endpoint(payload: HealthScoreRequest):
 
 @router.post("/generate-ingredients", response_model=list[IngredientSchema])
 async def generate_ingredients_endpoint():
-    logger.info("Received request for: /api/generate-ingredients")
-
     try:
         return await generate_ingredients_archive()
     except Exception as e:
@@ -125,8 +116,6 @@ async def generate_ingredients_endpoint():
 
 @router.post("/translate-ingredients", response_model=TranslateIngredientsResponse)
 async def translate_ingredients_endpoint(payload: TranslateIngredientsRequest):
-    logger.info(f"Received request for: /api/translate-ingredients (count={len(payload.ingredients)})")
-
     try:
         translated = await translate_ingredients(payload.ingredients)
         return TranslateIngredientsResponse(ingredients=translated)
@@ -136,8 +125,6 @@ async def translate_ingredients_endpoint(payload: TranslateIngredientsRequest):
 
 @router.post("/translate-recipe", response_model=TranslateRecipeResponse)
 async def translate_recipe_endpoint(payload: TranslateRecipeRequest):
-    logger.info(f"Received request for: /api/translate-recipe (title={payload.title!r})")
-
     try:
         return await translate_recipe(payload)
     except Exception as e:
@@ -146,7 +133,6 @@ async def translate_recipe_endpoint(payload: TranslateRecipeRequest):
 
 @router.post("/recipe-of-the-day", response_model=RecipeOfTheDayResponse)
 async def recipe_of_the_day_endpoint(payload: RecipeOfTheDayRequest):
-    logger.info(f"Received request for: /api/recipe-of-the-day (date={payload.date})")
     try:
         recipe, recipe_he, pierre_message, pierre_message_he = await generate_recipe_of_the_day(
             date_str=payload.date,
