@@ -27,7 +27,7 @@ Future<void> showAiChefChatPopup(
   BuildContext context, {
   required String pageContext,
   required ChatService chatService,
-  required ValueChanged<Map<String, dynamic>> onOpenRecipeCreated,
+  ValueChanged<Map<String, dynamic>>? onOpenRecipeCreated,
   String? recipeId,
 }) {
   return showAiChefChatPopupDialog(
@@ -51,7 +51,7 @@ Future<void> showAiChefChatPopupDialog(
   BuildContext context, {
   required String pageContext,
   required ChatService chatService,
-  required ValueChanged<Map<String, dynamic>> onOpenRecipeCreated,
+  ValueChanged<Map<String, dynamic>>? onOpenRecipeCreated,
   String? recipeId,
 }) {
   final origin = AiChefHeroAnchor.consumeOrigin();
@@ -161,7 +161,7 @@ class _AiChefChatPopupDialog extends ConsumerStatefulWidget {
     super.key,
     required this.pageContext,
     required this.chatService,
-    required this.onOpenRecipeCreated,
+    this.onOpenRecipeCreated,
     required this.openAnimation,
     required this.disableAnimations,
     required this.dialogSlotKey,
@@ -175,7 +175,7 @@ class _AiChefChatPopupDialog extends ConsumerStatefulWidget {
   final String pageContext;
   final String? recipeId;
   final ChatService chatService;
-  final ValueChanged<Map<String, dynamic>> onOpenRecipeCreated;
+  final ValueChanged<Map<String, dynamic>>? onOpenRecipeCreated;
   final Animation<double> openAnimation;
   final AiChefOriginSnapshot? origin;
   final bool disableAnimations;
@@ -915,7 +915,13 @@ class _AiChefChatPopupDialogState
                                   final updatedPayload =
                                       Map<String, dynamic>.from(payload);
                                   updatedPayload['recipeBy'] = 'AI Chef';
-                                  widget.onOpenRecipeCreated(updatedPayload);
+                                  final onOpenRecipeCreated =
+                                      widget.onOpenRecipeCreated;
+                                  if (onOpenRecipeCreated != null) {
+                                    onOpenRecipeCreated(updatedPayload);
+                                  } else {
+                                    _openCreatedRecipeDetails(updatedPayload);
+                                  }
                                 },
                                 onRecipeTap: _openRecipeDetailsFromSearch,
                                 onNavigateToShoppingList:
@@ -1219,6 +1225,26 @@ class _AiChefChatPopupDialogState
       _messages.add(ChatMessage.text(l10n.aiChefConnectionRestoredMessage));
     });
     _scrollToBottom();
+  }
+
+  Future<void> _openCreatedRecipeDetails(
+    Map<String, dynamic> recipePayload,
+  ) async {
+    final recipe = RecipeModel.fromJson(recipePayload);
+    final savedRecipe = await Navigator.of(context).push<RecipeModel>(
+      MaterialPageRoute(
+        builder: (_) => RecipeDetailsPage(
+          initialRecipe: recipe,
+          showSaveButton: true,
+          popRouteAfterSaveAcknowledged: true,
+        ),
+      ),
+    );
+
+    if (savedRecipe != null && mounted) {
+      final localeCode = Localizations.localeOf(context).languageCode;
+      addRecipeSavedConfirmation(savedRecipe.localizedTitle(localeCode));
+    }
   }
 
   void _openRecipeDetailsFromSearch(Map<String, dynamic> recipeJson) {

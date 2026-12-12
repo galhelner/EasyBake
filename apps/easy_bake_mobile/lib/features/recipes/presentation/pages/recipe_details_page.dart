@@ -263,6 +263,7 @@ class _RecipeDetailsPageState extends ConsumerState<RecipeDetailsPage> {
   Future<void> showSavingDialogAndSave() async {
     var isSaving = true;
     var saveSucceeded = false;
+    RecipeModel? savedRecipe;
     String? saveErrorMessage;
     await showDialog<void>(
       context: context,
@@ -273,7 +274,7 @@ class _RecipeDetailsPageState extends ConsumerState<RecipeDetailsPage> {
             if (isSaving) {
               Future.microtask(() async {
                 try {
-                  await ref
+                  savedRecipe = await ref
                       .read(recipeServiceProvider)
                       .createRecipeCopyWithRemoteImage(_recipe);
                   saveSucceeded = true;
@@ -311,7 +312,7 @@ class _RecipeDetailsPageState extends ConsumerState<RecipeDetailsPage> {
                     if (saveSucceeded &&
                         widget.popRouteAfterSaveAcknowledged &&
                         mounted) {
-                      Navigator.of(context).maybePop();
+                      Navigator.of(context).maybePop(savedRecipe);
                     }
                   },
                 ),
@@ -343,21 +344,6 @@ class _RecipeDetailsPageState extends ConsumerState<RecipeDetailsPage> {
             pageContext: 'recipe_detail',
             recipeId: _recipe.id,
             chatService: ref.read(chatServiceProvider),
-            onOpenRecipeCreated: (recipePayload) {
-              WidgetsBinding.instance.addPostFrameCallback((_) async {
-                final savedRecipe = await Navigator.of(context)
-                    .push<RecipeModel>(
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            RecipeCreatePage(initialRecipeJson: recipePayload),
-                      ),
-                    );
-
-                if (savedRecipe != null && context.mounted) {
-                  notifyRecipeSaved(savedRecipe.localizedTitle(localeCode));
-                }
-              });
-            },
           );
         },
       ),

@@ -4,8 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../ai-chat/data/services/chat_service.dart';
 import '../../../ai-chat/presentation/pages/ai_chef_chat_popup_page.dart';
 import '../../../community-chat/presentation/pages/community_chat_room_page.dart';
-import '../../../recipes/domain/models/recipe_model.dart';
-import '../../../recipes/presentation/pages/recipe_create_page.dart';
 import '../../../recipes/presentation/pages/recipe_list_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../shopping-list/presentation/pages/shopping_list_page.dart';
@@ -46,20 +44,6 @@ class _HomeTabsPageState extends ConsumerState<HomeTabsPage> {
       context,
       pageContext: 'home',
       chatService: ref.read(chatServiceProvider),
-      onOpenRecipeCreated: (recipePayload) {
-        WidgetsBinding.instance.addPostFrameCallback((_) async {
-          final savedRecipe = await Navigator.of(context).push<RecipeModel>(
-            MaterialPageRoute(
-              builder: (_) => RecipeCreatePage(initialRecipeJson: recipePayload),
-            ),
-          );
-
-          if (savedRecipe != null && mounted) {
-            final localeCode = Localizations.localeOf(context).languageCode;
-            notifyRecipeSaved(savedRecipe.localizedTitle(localeCode));
-          }
-        });
-      },
     );
   }
 

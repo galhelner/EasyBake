@@ -9,7 +9,6 @@ import 'package:easy_bake_mobile/core/widgets/app_confirmation_dialog.dart';
 import '../../../ai-chat/data/services/chat_service.dart';
 import '../../../ai-chat/presentation/pages/ai_chef_chat_popup_page.dart';
 import '../../data/services/recipe_service.dart';
-import '../../domain/models/recipe_model.dart';
 import '../../presentation/providers/recipe_providers.dart';
 import '../widgets/ai_chef_chat_button.dart';
 import '../widgets/load_error_sliver.dart';
@@ -344,25 +343,6 @@ class _RecipeListPageState extends ConsumerState<RecipeListPage> {
                     context,
                     pageContext: 'home',
                     chatService: ref.read(chatServiceProvider),
-                    onOpenRecipeCreated: (recipePayload) {
-                      WidgetsBinding.instance.addPostFrameCallback((_) async {
-                        final savedRecipe = await Navigator.of(context).push<RecipeModel>(
-                          MaterialPageRoute(
-                            builder: (_) => RecipeCreatePage(
-                              initialRecipeJson: recipePayload,
-                            ),
-                          ),
-                        );
-
-                        if (savedRecipe != null && context.mounted) {
-                          final localeCode =
-                              Localizations.localeOf(context).languageCode;
-                          notifyRecipeSaved(
-                            savedRecipe.localizedTitle(localeCode),
-                          );
-                        }
-                      });
-                    },
                   ),
                 );
               },
